@@ -94,7 +94,7 @@ impl Game {
     /// `begin_resource_gathering_or_wait(W, R)`.
     pub(crate) fn begin_gathering_or_wait(&mut self, w: Slot, r: Slot) {
         let u = &mut self.units[w];
-        u.order_wait = 0;
+        u.order_wait.0 = 0;
         u.order_state = 2;
         if self.try_begin_gathering(w, r) {
             return;
@@ -330,7 +330,7 @@ mod tests {
         let queue = |g: &Game, w: Slot| g.order_queue(w).map(|o| o.order.0).collect::<Vec<_>>();
         assert_eq!(g.units[a].order, gid::MINING, "the first claims");
         assert_eq!(queue(&g, a), vec![0x58]);
-        assert_eq!(g.units[a].order_wait, 0);
+        assert_eq!(g.units[a].order_wait.0, 0);
         assert_eq!(
             g.units[field].resource.first_awaiting_worker, c,
             "newest first"

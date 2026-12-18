@@ -80,10 +80,10 @@ impl Game {
             return;
         }
         let u = &mut self.units[unit];
-        if u.order_timer != 0 {
+        if u.order_timer.0 != 0 {
             return;
         }
-        u.order_timer = 15;
+        u.order_timer.0 = 15;
         if self.reached(unit) != 0
             || (self.units[unit].cooldowns[2] == 0
                 && self.units[unit].status_flags & status::FLYING == 0)
@@ -164,16 +164,16 @@ impl Game {
                     self.units[unit].order_state = 0;
                 } else if self.units[unit].status_flags & status::IMMOVABLE != 0 {
                     let u = &mut self.units[unit];
-                    u.order_timer = 75;
+                    u.order_timer.0 = 75;
                     u.order_state = 2;
                 } else {
                     let t = self.rng.draw_range(0, 75) as u8;
                     let u = &mut self.units[unit];
-                    u.order_timer = if t > 15 { t } else { 0 };
+                    u.order_timer.0 = if t > 15 { t } else { 0 };
                     u.order_state = 2;
                 }
             }
-            2 if self.units[unit].order_timer == 0 => self.units[unit].order_state = 0,
+            2 if self.units[unit].order_timer.0 == 0 => self.units[unit].order_state = 0,
             _ => {}
         }
     }
@@ -203,10 +203,10 @@ impl Game {
     /// out (it is reset to 1), the first unit of the border query within ±0x40 that a human
     /// player owns rescues it, the rest of the query unread.
     pub(super) fn order_rescuable_idle(&mut self, unit: Slot) {
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = 1;
+        self.units[unit].order_timer.0 = 1;
         let p = self.unit_pos(unit);
         let rect = Rect::new(
             p.x.wrapping_sub(0x40),

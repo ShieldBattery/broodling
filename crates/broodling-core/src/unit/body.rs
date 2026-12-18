@@ -68,14 +68,14 @@ pub(crate) fn apply_parked_dt_to_copy(u: &mut Unit, state: u8, dt: u32) {
         return;
     }
     let dt8 = dt.min(255) as u8;
-    u.effects.cycle = u.effects.cycle.wrapping_add(dt as u8) & 7;
-    u.move_target_update_timer = u.move_target_update_timer.saturating_sub(dt8);
+    u.effects.cycle.0 = u.effects.cycle.0.wrapping_add(dt as u8) & 7;
+    u.move_target_update_timer.0 = u.move_target_update_timer.0.saturating_sub(dt8);
     if state == BODY_DEEP_NOTHING {
-        u.order_timer = u.order_timer.saturating_sub(dt8);
-        u.order_wait = advance_order_wait(u.order_wait, dt);
+        u.order_timer.0 = u.order_timer.0.saturating_sub(dt8);
+        u.order_wait.0 = advance_order_wait(u.order_wait.0, dt);
     } else {
         debug_assert_eq!(state, BODY_DEEP_DISABLED);
-        u.order_timer = advance_disabled_order_timer(u.order_timer, dt);
+        u.order_timer.0 = advance_disabled_order_timer(u.order_timer.0, dt);
     }
 }
 
@@ -84,10 +84,10 @@ pub(crate) fn apply_parked_dt_to_copy(u: &mut Unit, state: u8, dt: u32) {
 #[cfg(debug_assertions)]
 fn deferred_fields(u: &Unit) -> [u8; 4] {
     [
-        u.order_timer,
-        u.order_wait,
-        u.move_target_update_timer,
-        u.effects.cycle,
+        u.order_timer.get(),
+        u.order_wait.get(),
+        u.move_target_update_timer.get(),
+        u.effects.cycle.get(),
     ]
 }
 
@@ -285,10 +285,21 @@ impl Units {
 }
 
 impl Game {
+    /// A unit record as the game holds it: with any timers and status cycle deferred by deep
+    /// sleep settled (`unit/body.rs`).
+    pub fn unit(&self, slot: Slot) -> Unit {
+        let mut unit = self.units[slot].clone();
+        let bs = self.units.body_state[slot.index()];
+        if is_parked_body(bs) {
+            apply_parked_dt_to_copy(&mut unit, bs, self.units.deep_dt_for(slot));
+        }
+        unit
+    }
+
     /// A unit's `order_wait` as the game holds it (materialized if deep-sleeping).
     pub fn unit_order_wait(&self, unit: Slot) -> u8 {
         let ui = unit.index();
-        let w = self.units.records[ui].order_wait;
+        let w = self.units.records[ui].order_wait.get();
         if self.units.body_state[ui] == BODY_DEEP_NOTHING {
             advance_order_wait(w, self.units.deep_dt_for(unit))
         } else {
@@ -299,7 +310,7 @@ impl Game {
     /// A unit's `order_timer` as the game holds it (materialized if deep-sleeping).
     pub fn unit_order_timer(&self, unit: Slot) -> u8 {
         let ui = unit.index();
-        let t = self.units.records[ui].order_timer;
+        let t = self.units.records[ui].order_timer.get();
         match self.units.body_state[ui] {
             BODY_DEEP_NOTHING => t.saturating_sub(self.units.deep_dt_for(unit).min(255) as u8),
             BODY_DEEP_DISABLED => advance_disabled_order_timer(t, self.units.deep_dt_for(unit)),
@@ -310,7 +321,7 @@ impl Game {
     /// A unit's `move_target_update_timer` as the game holds it (materialized if deep-sleeping).
     pub fn unit_move_target_update_timer(&self, unit: Slot) -> u8 {
         let ui = unit.index();
-        let t = self.units.records[ui].move_target_update_timer;
+        let t = self.units.records[ui].move_target_update_timer.get();
         if is_parked_body(self.units.body_state[ui]) {
             t.saturating_sub(self.units.deep_dt_for(unit).min(255) as u8)
         } else {
@@ -321,7 +332,7 @@ impl Game {
     /// A unit's `effects.cycle` as the game holds it (materialized if deep-sleeping).
     pub fn unit_status_cycle(&self, unit: Slot) -> u8 {
         let ui = unit.index();
-        let c = self.units.records[ui].effects.cycle;
+        let c = self.units.records[ui].effects.cycle.get();
         if is_parked_body(self.units.body_state[ui]) {
             c.wrapping_add(self.units.deep_dt_for(unit) as u8) & 7
         } else {
@@ -342,7 +353,7 @@ impl Game {
         let ui = unit.index();
         // A deep sleeper runs no gate, so a unit whose gate has a spell mark to clear stays.
         let r = &self.units.records[ui];
-        if kind == dormancy::NOTHING_FAST && (r.order_wait > 8 || r.ai_spell_flags != 0) {
+        if kind == dormancy::NOTHING_FAST && (r.order_wait.0 > 8 || r.ai_spell_flags != 0) {
             return;
         }
         let wake_step = if let Some(s) = sprite.get() {
@@ -547,17 +558,17 @@ impl Game {
                 let r = &mut self.units.records[ui];
                 if dt != 0 {
                     let dt8 = dt.min(255) as u8;
-                    r.effects.cycle = r.effects.cycle.wrapping_add(dt as u8) & 7;
-                    r.order_timer = r.order_timer.saturating_sub(dt8);
-                    r.move_target_update_timer = r.move_target_update_timer.saturating_sub(dt8);
+                    r.effects.cycle.0 = r.effects.cycle.0.wrapping_add(dt as u8) & 7;
+                    r.order_timer.0 = r.order_timer.0.saturating_sub(dt8);
+                    r.move_target_update_timer.0 = r.move_target_update_timer.0.saturating_sub(dt8);
                     if let Some(s) = r.flingy.sprite.get() {
                         self.sleep[s.index()].apply_deep_dt(dt as u16);
                     }
                     self.units.deep_park_step[ui] = step;
                 }
-                r.order_wait = w;
+                r.order_wait.0 = w;
             } else {
-                self.units.records[ui].order_wait = w;
+                self.units.records[ui].order_wait.0 = w;
             }
             #[cfg(debug_assertions)]
             if is_parked_body(self.units.body_state[ui]) {
@@ -601,7 +612,7 @@ impl Game {
                 "deep-sleeping unit {u:?} had a deferred field written without materializing"
             );
             if state == BODY_DEEP_NOTHING {
-                debug_assert!(r.order_wait <= 8);
+                debug_assert!(r.order_wait.0 <= 8);
                 debug_assert_eq!(
                     r.ai_spell_flags, 0,
                     "deep-sleeping {u:?} holds a spell mark"
@@ -713,6 +724,8 @@ mod tests {
                     b.unit_move_target_update_timer(u)
                 );
                 assert_eq!(a.unit_status_cycle(u), b.unit_status_cycle(u));
+                assert_eq!(a.unit(u), b.unit(u));
+                assert_eq!(format!("{:?}", a.unit(u)), format!("{:?}", b.unit(u)));
             }
             if frame % 25 == 0 || frame == 180 || frame == 219 {
                 assert!(a.export() == b.export(), "export diverged at frame {frame}");

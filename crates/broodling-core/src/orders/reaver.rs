@@ -40,7 +40,7 @@ impl Game {
             return false;
         }
         if !self.reaver_faces_target(unit) {
-            self.units[unit].order_wait = 0;
+            self.units[unit].order_wait.0 = 0;
             return true;
         }
         if self.units[unit].status_flags & status::CANNOT_ATTACK != 0
@@ -56,7 +56,7 @@ impl Game {
         let t = self.units[unit].order_target.unit;
         self.issue_targeting_unit(s, order, t);
         self.units[s].hangar_parent = unit;
-        self.units[unit].order_timer = SCARAB_INTERVAL;
+        self.units[unit].order_timer.0 = SCARAB_INTERVAL;
         true
     }
 
@@ -93,7 +93,7 @@ impl Game {
             0 => {
                 self.shorten_death_timer(unit, SCARAB_LIFETIME);
                 self.units[unit].status_flags |= status::NO_COLLIDE;
-                self.units[unit].order_timer = 7;
+                self.units[unit].order_timer.0 = 7;
                 let t = self.units[unit].order_target.unit;
                 if t.is_some() {
                     self.update_move_target_unit(unit, t);
@@ -108,7 +108,7 @@ impl Game {
                 self.units[unit].order_state = 2;
             }
             2 => {
-                if self.units[unit].order_timer == 0 {
+                if self.units[unit].order_timer.0 == 0 {
                     self.units[unit].status_flags &= !status::NO_COLLIDE;
                     self.units[unit].order_state = 3;
                 }

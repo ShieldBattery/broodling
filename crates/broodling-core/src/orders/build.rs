@@ -195,14 +195,14 @@ impl Game {
             7 => {
                 if self.faces_target(scv) {
                     let r = self.rng.draw();
-                    self.units[scv].order_timer = ((r & 0x3f) + 30) as u8;
+                    self.units[scv].order_timer.0 = ((r & 0x3f) + 30) as u8;
                     self.unit_set_animation(scv, Animation::AlmostBuilt, true);
                     self.units[scv].order_state = 8;
                 }
                 self.construction_progress(scv, b);
             }
             8 => {
-                if self.units[scv].order_timer == 0 {
+                if self.units[scv].order_timer.0 == 0 {
                     self.unit_set_animation(scv, Animation::GndAttkToIdle, true);
                     self.units[scv].order_state = 4;
                 }

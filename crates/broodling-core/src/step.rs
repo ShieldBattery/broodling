@@ -277,25 +277,25 @@ impl Game {
                     )
                 };
                 let r = &mut self.units.records[ui];
-                r.order_timer = r.order_timer.saturating_sub(1);
-                r.move_target_update_timer = r.move_target_update_timer.saturating_sub(1);
-                r.effects.cycle = (r.effects.cycle + 1) & 7;
+                r.order_timer.0 = r.order_timer.0.saturating_sub(1);
+                r.move_target_update_timer.0 = r.move_target_update_timer.0.saturating_sub(1);
+                r.effects.cycle.0 = (r.effects.cycle.0 + 1) & 7;
                 #[cfg(debug_assertions)]
                 let fast_after_timers = r.clone();
                 let quiet = if d >= dormancy::GATED_FAST {
-                    let read = r.order_wait;
+                    let read = r.order_wait.0;
                     if read != 0 {
-                        r.order_wait = read - 1;
+                        r.order_wait.0 = read - 1;
                         true
                     } else if d == dormancy::NOTHING_FAST && r.ai_spell_flags == 0 {
-                        r.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+                        r.order_wait.0 = crate::cadence::ORDER_WAIT_AFTER_RUN;
                         true
                     } else {
                         false
                     }
                 } else if d == dormancy::DISABLED_FAST {
-                    if r.order_timer == 0 {
-                        r.order_timer = 15;
+                    if r.order_timer.0 == 0 {
+                        r.order_timer.0 = 15;
                     }
                     true
                 } else {
@@ -358,7 +358,7 @@ impl Game {
                     if d == dormancy::ZERGLING_FAST {
                         // `step_unit_timers` clears a Zergling's `order_wait`; `run_gated_body`
                         // immediately overwrites it with `ORDER_WAIT_AFTER_RUN`.
-                        expected.order_wait = 0;
+                        expected.order_wait.0 = 0;
                     }
                     self.units.records[ui] = before_rec;
                     self.step_unit_timers(u);

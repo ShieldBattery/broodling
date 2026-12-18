@@ -43,15 +43,15 @@ impl Game {
             self.set_facing_target(unit, p);
             return;
         }
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = 15;
+        self.units[unit].order_timer.0 = 15;
         let t = self.pick_random_target(unit);
         self.units[unit].order_target.unit = t.unwrap_or(Slot::NONE);
         if let Some(t) = t {
             self.units.note_ref(t);
-            self.units[unit].order_wait = 0;
+            self.units[unit].order_wait.0 = 0;
         }
     }
 
@@ -79,25 +79,25 @@ impl Game {
             }
             return;
         }
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = 15;
+        self.units[unit].order_timer.0 = 15;
         let t = self.pick_random_target(unit);
         self.units[unit].order_target.unit = t.unwrap_or(Slot::NONE);
         if let Some(t) = t {
             self.units.note_ref(t);
-            self.units[unit].order_wait = 0;
+            self.units[unit].order_wait.0 = 0;
         }
     }
 
     /// Tower Guard (0x12), gated: the idle order of Missile Turrets, Photon
     /// Cannons and the colonies.
     pub(crate) fn order_tower_guard(&mut self, unit: Slot) {
-        if is_disabled(&self.units[unit]) || self.units[unit].order_timer != 0 {
+        if is_disabled(&self.units[unit]) || self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = 15;
+        self.units[unit].order_timer.0 = 15;
         let t = self.pick_random_target(unit).unwrap_or(Slot::NONE);
         self.units[unit].order_target.unit = t;
         self.units.note_ref(t);
@@ -155,8 +155,8 @@ impl Game {
         let c = self.units[unit].cooldowns[idx];
         if c != 0 {
             let u = &mut self.units[unit];
-            if u.order_wait > c - 1 {
-                u.order_wait = c - 1;
+            if u.order_wait.0 > c - 1 {
+                u.order_wait.0 = c - 1;
             }
             return true;
         }
@@ -180,7 +180,7 @@ impl Game {
         let facing = self.units[unit].flingy.facing;
         if circular_distance(facing, dir) > weapons::ATTACK_ANGLE[usize::from(w)] {
             if self.units[unit].status_flags & status::CAN_TURN != 0 {
-                self.units[unit].order_wait = 0;
+                self.units[unit].order_wait.0 = 0;
                 return true;
             }
             return false;

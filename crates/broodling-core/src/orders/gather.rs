@@ -282,10 +282,10 @@ impl Game {
             4 => {
                 self.unit_set_animation(unit, Animation::AlmostBuilt, true);
                 let u = &mut self.units[unit];
-                u.order_timer = 75;
+                u.order_timer.0 = 75;
                 u.order_state = 5;
             }
-            5 if self.units[unit].order_timer == 0 => {
+            5 if self.units[unit].order_timer.0 == 0 => {
                 self.unit_set_animation(unit, Animation::GndAttkToIdle, true);
                 self.extract_resource(t, unit);
                 self.release_resource(unit, t);
@@ -342,7 +342,7 @@ impl Game {
                             return;
                         }
                         None => {
-                            self.units[unit].order_wait = 75;
+                            self.units[unit].order_wait.0 = 75;
                             return;
                         }
                         Some(found) => d = found,

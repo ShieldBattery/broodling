@@ -132,7 +132,7 @@ impl Game {
         let u = &mut self.units.records[ui];
         let id = u.unit_id.index();
         let class = TIMER_CLASS[id];
-        u.order_timer = countdown(u.order_timer);
+        u.order_timer.0 = countdown(u.order_timer.0);
         // Weapon cooldowns are almost always all 0 between attacks.
         if (u.cooldowns[0] | u.cooldowns[1] | u.cooldowns[2]) != 0 {
             u.cooldowns[0] = countdown(u.cooldowns[0]);
@@ -149,7 +149,7 @@ impl Game {
             }
         }
         if class & class::ZERGLING != 0 && u.cooldowns[0] == 0 {
-            u.order_wait = 0;
+            u.order_wait.0 = 0;
         }
         u.effects.being_healed = 0;
         let flags = u.status_flags;
@@ -157,27 +157,27 @@ impl Game {
             let sprite = u.flingy.sprite;
             if sprite.is_none() || self.sprites[sprite].flags & sprite_flags::HIDDEN == 0 {
                 let u = &mut self.units.records[ui];
-                let cycle = u.effects.cycle.wrapping_add(1);
+                let cycle = u.effects.cycle.0.wrapping_add(1);
                 if cycle >= 8 {
-                    u.effects.cycle = 0;
+                    u.effects.cycle.0 = 0;
                     if !status_idle(u) {
                         self.status_tick(unit);
                     }
                 } else {
-                    u.effects.cycle = cycle;
+                    u.effects.cycle.0 = cycle;
                 }
             }
             return;
         }
-        let cycle = u.effects.cycle.wrapping_add(1);
+        let cycle = u.effects.cycle.0.wrapping_add(1);
         // The tick's rows each do nothing at a timer of 0.
         if cycle >= 8 {
-            u.effects.cycle = 0;
+            u.effects.cycle.0 = 0;
             if !status_idle(u) {
                 self.status_tick(unit);
             }
         } else {
-            u.effects.cycle = cycle;
+            u.effects.cycle.0 = cycle;
         }
         if class & (class::REGENERATES | class::SPELLCASTER) != 0 {
             if class & class::REGENERATES != 0 {
@@ -197,7 +197,7 @@ impl Game {
             }
         }
         let u = &mut self.units.records[ui];
-        u.move_target_update_timer = countdown(u.move_target_update_timer);
+        u.move_target_update_timer.0 = countdown(u.move_target_update_timer.0);
         if u.death_timer != 0 && self.step_death_timer(unit) {
             return;
         }

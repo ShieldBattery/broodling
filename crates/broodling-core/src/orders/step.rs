@@ -153,8 +153,8 @@ impl Game {
             self.every_frame_body(unit, o);
         }
         let u = &mut self.units.records[ui];
-        let read = u.order_wait;
-        u.order_wait = read.wrapping_sub(1);
+        let read = u.order_wait.0;
+        u.order_wait.0 = read.wrapping_sub(1);
         if read == 0 {
             self.run_gated_body(unit);
         }
@@ -178,7 +178,7 @@ impl Game {
     #[inline(never)]
     pub(crate) fn run_gated_body(&mut self, unit: Slot) {
         let ui = unit.index();
-        self.units.records[ui].order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+        self.units.records[ui].order_wait.0 = crate::cadence::ORDER_WAIT_AFTER_RUN;
         if self.ai.is_some() {
             self.update_ai_air_focus(unit);
         }
@@ -398,10 +398,10 @@ impl Game {
     /// of the three). Only units with AI react, so a game without AI data skips the search.
     fn ai_focus_disabled(&mut self, unit: Slot) {
         let u = &mut self.units[unit];
-        if u.order_timer != 0 {
+        if u.order_timer.0 != 0 {
             return;
         }
-        u.order_timer = 15;
+        u.order_timer.0 = 15;
         let held = u.effects.lockdown != 0
             || u.effects.maelstrom != 0
             || u.status_flags & status::CANNOT_ATTACK != 0;
@@ -450,10 +450,10 @@ impl Game {
             0x17 | 0x18 | 0xa2 | 0xaf | 0xb0 => {}
             o => {
                 let u = &mut self.units[unit];
-                let read = u.order_wait;
-                u.order_wait = read.wrapping_sub(1);
+                let read = u.order_wait.0;
+                u.order_wait.0 = read.wrapping_sub(1);
                 if read == 0 {
-                    u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+                    u.order_wait.0 = crate::cadence::ORDER_WAIT_AFTER_RUN;
                     if o == 0x05 {
                         self.order_bunker_guard(unit);
                     } else if o == 0xa1 {

@@ -96,10 +96,10 @@ impl Game {
             return;
         }
         let u = &mut self.units[unit];
-        if u.order_timer != 0 {
+        if u.order_timer.0 != 0 {
             return;
         }
-        u.order_timer = 15;
+        u.order_timer.0 = 15;
         if parent.is_some() {
             self.units[unit].flingy.facing_target = self.units[parent].flingy.facing_target;
         }
@@ -311,10 +311,10 @@ impl Game {
         if !self.attack_move_publish(unit, ATTACK_MOVE) {
             return;
         }
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = 15;
+        self.units[unit].order_timer.0 = 15;
         if self.reached(unit) != 0 {
             return self.begin_next_queued_or_idle_order(unit);
         }
@@ -595,8 +595,8 @@ impl Game {
         let c = self.units[unit].cooldowns[idx];
         if c != 0 {
             let u = &mut self.units[unit];
-            if u.order_wait > c - 1 {
-                u.order_wait = c - 1;
+            if u.order_wait.0 > c - 1 {
+                u.order_wait.0 = c - 1;
             }
             return;
         }
@@ -617,7 +617,7 @@ impl Game {
                 // A Lurker turns at once and fires: only its facing byte.
                 self.units[unit].flingy.facing = dir;
             } else if circular_distance(f.facing, dir) > weapons::ATTACK_ANGLE[usize::from(w)] {
-                self.units[unit].order_wait = 0;
+                self.units[unit].order_wait.0 = 0;
                 return;
             }
         }

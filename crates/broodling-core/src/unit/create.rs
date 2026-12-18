@@ -159,7 +159,7 @@ impl Game {
         // +0x170, inside the zeroed 0x160..0x187 (a Barracks placed in a reused slot, for one).
         u.rally = crate::flingy::Target::default();
         u.order_queue_count = 0;
-        u.order_wait = 0;
+        u.order_wait.0 = 0;
         u.previous_unit_id = 0;
         u.rank = 0;
         u.kills = 0;
@@ -290,7 +290,7 @@ impl Game {
         let u = &mut self.units[slot];
         u.player = player;
         u.order_fow_unit = NO_FOW;
-        u.order_timer = 0;
+        u.order_timer.0 = 0;
         u.cooldowns = [0; 3];
         u.order_target = Target::default();
         u.order = order::FATAL;
@@ -371,7 +371,7 @@ impl Game {
             u.building.upgrade = 0x3d;
         }
         u.movement_state = 0;
-        u.move_target_update_timer = 0;
+        u.move_target_update_timer.0 = 0;
         set_bit(
             &mut flags,
             status::INVINCIBLE,

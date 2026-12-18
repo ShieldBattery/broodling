@@ -276,6 +276,6 @@ impl Game {
             self.resume_waiting_worker(unit);
         }
         // After the resume, so it overrides whatever that set.
-        self.units[unit].order_wait = 15;
+        self.units[unit].order_wait.0 = 15;
     }
 }

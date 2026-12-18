@@ -34,10 +34,10 @@ impl Game {
     /// entering its point's region and walks on to the point when it stops short.
     pub(crate) fn order_ai_attack_move(&mut self, u: Slot) {
         let o = self.units[u].order;
-        if !self.attack_move_publish(u, o) || self.units[u].order_timer != 0 {
+        if !self.attack_move_publish(u, o) || self.units[u].order_timer.0 != 0 {
             return;
         }
-        self.units[u].order_timer = 15;
+        self.units[u].order_timer.0 = 15;
         let to = self.units[u].order_target.pos;
         if self.unit_region(u) == self.region_at_point(to) {
             self.stop_moving_and_reset_target_waypoint(u);
@@ -60,10 +60,10 @@ impl Game {
     /// than 0x60 from it, ends the order; any other stop walks on to the point.
     pub(crate) fn order_ai_harass_move(&mut self, u: Slot) {
         let o = self.units[u].order;
-        if !self.attack_move_publish(u, o) || self.units[u].order_timer != 0 {
+        if !self.attack_move_publish(u, o) || self.units[u].order_timer.0 != 0 {
             return;
         }
-        self.units[u].order_timer = 15;
+        self.units[u].order_timer.0 = 15;
         // The slowest unit (flag 0x20 only) waits for the group; the others wait for it.
         let slowest = self.own_region_slowest(u);
         let wait = if slowest == u {

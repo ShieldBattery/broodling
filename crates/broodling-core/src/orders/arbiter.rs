@@ -88,7 +88,7 @@ impl Game {
     /// sounds.
     pub(super) fn order_recall(&mut self, unit: Slot) {
         if self.units[unit].order_state == 1 {
-            if self.units[unit].order_timer != 0 {
+            if self.units[unit].order_timer.0 != 0 {
                 return;
             }
             let p = self.units[unit].order_target.pos;
@@ -139,7 +139,7 @@ impl Game {
         self.recall_flash(p, elevation);
         self.rng.draw();
         let u = &mut self.units[unit];
-        u.order_timer = 0x16;
+        u.order_timer.0 = 0x16;
         u.order_state = 1;
     }
 

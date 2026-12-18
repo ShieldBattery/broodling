@@ -259,7 +259,7 @@ impl Game {
         }
         found.clear();
         self.query.give(found);
-        self.units[beacon].order_wait = 15;
+        self.units[beacon].order_wait.0 = 15;
     }
 
     /// CTF COP Idle 2 (0x9B, `order_ctf_cop_idle2`), every frame: a beacon moved by

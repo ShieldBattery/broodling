@@ -429,7 +429,7 @@ impl Game {
             self.begin_next_queued_or_idle_order(unit);
             return false;
         }
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return false;
         }
         let before = self.units[unit].order_target.unit;

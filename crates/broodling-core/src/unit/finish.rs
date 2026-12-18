@@ -294,7 +294,7 @@ impl Game {
         self.wake_unit(unit);
         let queued = self.order_queue(unit).next().map(|o| o.order);
         let u = &mut self.units[unit];
-        u.move_target_update_timer = 15;
+        u.move_target_update_timer.0 = 15;
         u.status_flags &= !status::IMMOVABLE;
         // Set when the queue's head order has rules column 7 at 0, else cleared (both setters
         // inline it: `unit_update_move_target_position` and

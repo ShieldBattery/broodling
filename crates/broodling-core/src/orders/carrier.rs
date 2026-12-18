@@ -44,7 +44,7 @@ impl Game {
 
     /// The idle hangar orders' tail for a unit with AI whose order timer has run out.
     pub(super) fn hangar_ai_idle(&mut self, unit: Slot) {
-        if self.unit_ai(unit) != crate::ai::UnitAi::None && self.units[unit].order_timer == 0 {
+        if self.unit_ai(unit) != crate::ai::UnitAi::None && self.units[unit].order_timer.0 == 0 {
             self.issue_immediate_order_without_target(unit, OrderId(0x9c));
         }
     }
@@ -62,7 +62,7 @@ impl Game {
         self.set_sprite_elevation_relative(sprite, base, -1);
         let t = self.units[unit].order_target.unit;
         self.issue_targeting_unit(c, INTERCEPTOR_ATTACK, t);
-        self.units[unit].order_timer = LAUNCH_INTERVAL;
+        self.units[unit].order_timer.0 = LAUNCH_INTERVAL;
     }
 
     /// 0x35 Carrier Attack (`order_carrier_attack`) and, without the retarget, 0x3B
@@ -207,7 +207,7 @@ impl Game {
                     return self.kill_unit(unit);
                 }
                 self.strafe_point(unit, target, 3);
-                self.units[unit].order_timer = 15;
+                self.units[unit].order_timer.0 = 15;
                 self.units[unit].order_state = 1;
                 self.interceptor_rise(unit);
             }
@@ -236,7 +236,7 @@ impl Game {
 
     /// State 1 of 0x40: when the timer runs out, two elevations up and on to state 3.
     fn interceptor_rise(&mut self, unit: Slot) {
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
         let sprite = self.units[unit].flingy.sprite;

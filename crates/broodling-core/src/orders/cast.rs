@@ -50,7 +50,7 @@ impl Game {
                 self.stop_moving(unit);
             }
         } else if t.is_none() {
-            if self.units[unit].move_target_update_timer == 0 {
+            if self.units[unit].move_target_update_timer.0 == 0 {
                 let p = self.units[unit].order_target.pos;
                 self.update_move_target_position(unit, p);
             }
@@ -156,7 +156,7 @@ impl Game {
                 i32::from(f.facing_target.y) - i32::from(pos.y),
             );
             if circular_distance(f.facing, dir) > weapons::ATTACK_ANGLE[usize::from(w)] {
-                self.units[unit].order_wait = 0;
+                self.units[unit].order_wait.0 = 0;
                 return false;
             }
         }

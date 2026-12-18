@@ -168,7 +168,7 @@ impl Game {
             return self.begin_next_queued_or_idle_order(unit);
         }
         self.units[unit].order_state = 1;
-        if self.units[unit].move_target_update_timer == 0 {
+        if self.units[unit].move_target_update_timer.0 == 0 {
             let to = if d <= m.midpoint {
                 Point::new(
                     ((i32::from(a.x) + i32::from(b.x)) / 2) as i16,

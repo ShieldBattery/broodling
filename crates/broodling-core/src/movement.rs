@@ -443,7 +443,7 @@ impl Game {
             u.flingy.move_target.pos = clamped;
             u.flingy.next_waypoint = clamped;
         }
-        u.move_target_update_timer = 15;
+        u.move_target_update_timer.0 = 15;
     }
 
     /// `stop_moving_and_reset_target_waypoint`: pathing stopped, stop, store the

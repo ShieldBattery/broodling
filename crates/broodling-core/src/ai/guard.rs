@@ -321,10 +321,10 @@ impl Game {
     /// frames, a spell or a target first; at home, Computer AI; away, back home (a sieged tank
     /// unsieging first). An Observer stays.
     pub(crate) fn order_ai_guard(&mut self, u: Slot) {
-        if self.units[u].order_timer != 0 {
+        if self.units[u].order_timer.0 != 0 {
             return;
         }
-        self.units[u].order_timer = 15;
+        self.units[u].order_timer.0 = 15;
         if self.ai.is_none() {
             // Only a computer's guard gets this order, so a game without AI data has none.
             let why = "AI Guard in a game without AI data";

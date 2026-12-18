@@ -20,7 +20,7 @@ mod speed;
 pub mod strength;
 mod transform;
 
-pub(crate) use body::{BODY_DETACHED, BODY_NONE, apply_parked_dt_to_copy, is_parked_body};
+pub(crate) use body::{BODY_DETACHED, BODY_NONE, is_parked_body};
 pub(crate) use create::max_energy;
 
 /// Sentinel in [`Units::inert_block`]: unit has no sprite or is not parked in an inert block.
@@ -145,6 +145,51 @@ impl Default for PowerupFields {
     }
 }
 
+/// A `u8` field on [`Unit`] that deep sleep defers while a unit is parked (`kernel.md` 7).
+///
+/// External callers construct one when building a [`Unit`] literal (such as for state import),
+/// and read settled values through [`Game::unit_order_timer`](crate::game::Game::unit_order_timer),
+/// [`Game::unit_order_wait`](crate::game::Game::unit_order_wait),
+/// [`Game::unit_move_target_update_timer`](crate::game::Game::unit_move_target_update_timer),
+/// [`Game::unit_status_cycle`](crate::game::Game::unit_status_cycle) or
+/// [`Game::unit`](crate::game::Game::unit).
+///
+/// ```compile_fail
+/// use broodling_core::unit::DeferredU8;
+/// let d = DeferredU8::new(5);
+/// let _: u8 = d.0;
+/// ```
+///
+/// ```compile_fail
+/// use broodling_core::unit::DeferredU8;
+/// let d = DeferredU8::new(5);
+/// let _: u8 = d.get();
+/// ```
+#[repr(transparent)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct DeferredU8(pub(crate) u8);
+
+const _: () = assert!(size_of::<DeferredU8>() == 1);
+
+impl DeferredU8 {
+    /// Wrap an initial or imported value.
+    pub const fn new(value: u8) -> Self {
+        Self(value)
+    }
+
+    /// The stored value (crate-internal; callers must wake or settle deep sleepers first).
+    #[inline]
+    pub(crate) const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl core::fmt::Debug for DeferredU8 {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        core::fmt::Debug::fmt(&self.0, f)
+    }
+}
+
 /// The status effect fields `initialize_unit` zeroes as one block (`unit-timers.md` 2.1), except
 /// stim and ensnare, which [`Unit`] keeps beside the speed code that reads them.
 ///
@@ -153,10 +198,11 @@ impl Default for PowerupFields {
 #[repr(C)]
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct StatusEffects {
-    /// Raw status cycle (`0..=7`; its wrap runs the status tick, `unit-timers.md` 3.2 step 5).
-    /// May lag while deep-sleeping; external readers must use
-    /// [`Game::unit_status_cycle`](crate::game::Game::unit_status_cycle).
-    pub cycle: u8,
+    /// Status cycle (`0..=7`; its wrap runs the status tick, `unit-timers.md` 3.2 step 5).
+    /// Deferred while deep-sleeping; external readers use
+    /// [`Game::unit_status_cycle`](crate::game::Game::unit_status_cycle) or
+    /// [`Game::unit`](crate::game::Game::unit).
+    pub cycle: DeferredU8,
     /// Cleared every frame (`unit-timers.md` 3.2 step 4).
     pub being_healed: u8,
     /// Defensive matrix hit points left, in 1/256.
@@ -205,15 +251,18 @@ pub struct Unit {
     /// Movement state machine state (`movement.md` 4).
     pub movement_state: u8,
     pub order: OrderId,
-    /// Raw `order_timer`; may lag while the unit is deep-sleeping. External readers must use
-    /// [`Game::unit_order_timer`](crate::game::Game::unit_order_timer).
-    pub order_timer: u8,
-    /// Raw main order gate wait (`kernel.md` 3.7); may lag while deep-sleeping. External readers
-    /// must use [`Game::unit_order_wait`](crate::game::Game::unit_order_wait).
-    pub order_wait: u8,
-    /// Raw `move_target_update_timer`; may lag while deep-sleeping. External readers must use
-    /// [`Game::unit_move_target_update_timer`](crate::game::Game::unit_move_target_update_timer).
-    pub move_target_update_timer: u8,
+    /// `order_timer`; deferred while deep-sleeping. External readers use
+    /// [`Game::unit_order_timer`](crate::game::Game::unit_order_timer) or
+    /// [`Game::unit`](crate::game::Game::unit).
+    pub order_timer: DeferredU8,
+    /// Main order gate wait (`kernel.md` 3.7); deferred while deep-sleeping. External readers use
+    /// [`Game::unit_order_wait`](crate::game::Game::unit_order_wait) or
+    /// [`Game::unit`](crate::game::Game::unit).
+    pub order_wait: DeferredU8,
+    /// `move_target_update_timer`; deferred while deep-sleeping. External readers use
+    /// [`Game::unit_move_target_update_timer`](crate::game::Game::unit_move_target_update_timer)
+    /// or [`Game::unit`](crate::game::Game::unit).
+    pub move_target_update_timer: DeferredU8,
     pub secondary_order: OrderId,
     /// Secondary order wait (`kernel.md` 3.7).
     pub secondary_order_wait: u8,
@@ -349,8 +398,8 @@ impl Default for Unit {
             order: OrderId(0),
             order_state: 0,
             order_fow_unit: 228,
-            order_timer: 0,
-            order_wait: 0,
+            order_timer: DeferredU8::new(0),
+            order_wait: DeferredU8::new(0),
             order_target: Target::default(),
             order_queue: List::EMPTY,
             order_queue_count: 0,
@@ -375,7 +424,7 @@ impl Default for Unit {
             previous_hp: 0,
             overlay_state: 0,
             wireframe_seed: 0,
-            move_target_update_timer: 0,
+            move_target_update_timer: DeferredU8::new(0),
             death_timer: 0,
             repulse: (0, 0),
             repulse_chunk: (0, 0),
@@ -738,5 +787,11 @@ mod tests {
         assert!(!u.type_index_agrees());
         u.rebuild_type_index();
         assert_eq!(listed(&u), [7, 64, 129]);
+    }
+
+    #[test]
+    fn deferred_u8_formats_as_bare_number() {
+        assert_eq!(format!("{:?}", DeferredU8::new(7)), "7");
+        assert_eq!(format!("{:?}", DeferredU8::default()), "0");
     }
 }

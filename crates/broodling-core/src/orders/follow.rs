@@ -47,10 +47,10 @@ impl Game {
                 _ => self.units[unit].order_state = 1,
             }
         }
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = FOLLOW_PERIOD;
+        self.units[unit].order_timer.0 = FOLLOW_PERIOD;
         let b = self.units[t].player;
         if self.units_are_enemies(unit, t) && self.can_attack_unit(unit, t, true) {
             // An enemy the follower can attack ends the follow in Guard.
@@ -95,7 +95,7 @@ impl Game {
     /// the next order if the unit stands at its move target. False when it went idle, or when a
     /// unit with AI refused the move.
     pub(crate) fn update_move_target_unit_if_ready(&mut self, unit: Slot, t: Slot) -> bool {
-        if self.units[unit].move_target_update_timer != 0 {
+        if self.units[unit].move_target_update_timer.0 != 0 {
             return true;
         }
         let player = self.units[unit].player;

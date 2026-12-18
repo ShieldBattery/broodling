@@ -78,11 +78,7 @@ impl Game {
         let units = used
             .iter()
             .map(|&s| {
-                let mut unit = u[s].clone();
-                let bs = u.body_state[s.index()];
-                if crate::unit::is_parked_body(bs) {
-                    crate::unit::apply_parked_dt_to_copy(&mut unit, bs, u.deep_dt_for(s));
-                }
+                let mut unit = self.unit(s);
                 unit.flingy.sprite = sprites.of(unit.flingy.sprite);
                 unit.nuke_dot = sprites.of(unit.nuke_dot);
                 unit.order_queue = List::EMPTY;

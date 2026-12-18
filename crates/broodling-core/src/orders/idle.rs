@@ -115,7 +115,7 @@ impl Game {
     pub(super) fn order_guard(&mut self, unit: Slot) {
         let t = self.rng.draw_range(0, 15) as u8;
         let u = &mut self.units[unit];
-        u.order_timer = t;
+        u.order_timer.0 = t;
         if self.players.kinds[usize::from(u.player)] == player_kind::COMPUTER {
             self.computer_guard(unit);
             return;
@@ -129,10 +129,10 @@ impl Game {
             return;
         }
         let u = &mut self.units[unit];
-        if u.order_timer != 0 {
+        if u.order_timer.0 != 0 {
             return;
         }
-        u.order_timer = 15;
+        u.order_timer.0 = 15;
         let id = u.unit_id;
         if crate::collision::is_subunit_type(id) {
             let parent = u.subunit;
@@ -290,7 +290,7 @@ impl Game {
     /// Secondary Spawning Larva (0x4E; orders spec 1.6.6).
     pub(super) fn order_spawning_larva(&mut self, unit: Slot) {
         let u = &self.units[unit];
-        if u.order_wait != 0 || u.player == 11 {
+        if u.order_wait.0 != 0 || u.player == 11 {
             return;
         }
         if self.count_larvae(unit) >= 3 {

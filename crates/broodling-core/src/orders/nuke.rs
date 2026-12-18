@@ -106,7 +106,7 @@ impl Game {
             self.ai_try_cloak(ghost);
         }
         if !position_in_range(at, p, range) {
-            if self.units[ghost].move_target_update_timer == 0 {
+            if self.units[ghost].move_target_update_timer.0 == 0 {
                 self.update_move_target_position(ghost, p);
             }
             return;
@@ -240,18 +240,18 @@ impl Game {
                 let x = i32::from(self.unit_pos(n).x);
                 self.set_unit_move_target_position(n, Point::new(x as i16, top as i16));
                 let u = &mut self.units[n];
-                u.order_timer = CLIMB_TIME;
+                u.order_timer.0 = CLIMB_TIME;
                 u.order_state = 1;
             }
             1 => {
-                if self.units[n].order_timer > CLIMB_SIGHT && self.reached(n) == 0 {
+                if self.units[n].order_timer.0 > CLIMB_SIGHT && self.reached(n) == 0 {
                     return;
                 }
                 // The launch messages are local.
                 self.units[n].order_state = 2;
             }
             2 => {
-                if self.units[n].order_timer != 0 && self.reached(n) == 0 {
+                if self.units[n].order_timer.0 != 0 && self.reached(n) == 0 {
                     return;
                 }
                 self.hide_unit(n);

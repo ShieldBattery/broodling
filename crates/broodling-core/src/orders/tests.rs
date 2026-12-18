@@ -65,8 +65,8 @@ fn a_dying_unit_takes_nothing() {
 #[test]
 fn immediate_issue_activates_at_once() {
     let (mut g, s) = game();
-    g.units[s].order_wait = 7;
-    g.units[s].move_target_update_timer = 9;
+    g.units[s].order_wait.0 = 7;
+    g.units[s].move_target_update_timer.0 = 9;
     let target = Target {
         pos: Point::new(10, 20),
         unit: Slot::NONE,
@@ -75,7 +75,7 @@ fn immediate_issue_activates_at_once() {
     let u = &g.units[s];
     assert_eq!(u.order, OrderId(0x06));
     assert_eq!(u.order_target, target);
-    assert_eq!((u.order_wait, u.move_target_update_timer), (0, 0));
+    assert_eq!((u.order_wait.0, u.move_target_update_timer.0), (0, 0));
     assert_eq!(u.order_flags & 1, 0);
     assert!(queue(&g, s).is_empty());
     assert_eq!(g.orders_used(), 0, "the activated order's slot is freed");
@@ -271,7 +271,7 @@ fn the_gate_clears_a_spell_mark_its_own_air_focus_made() {
     let s = g.units[carrier].flingy.sprite;
     g.sprites[s].visibility |= 1 << 1;
     g.units[carrier].effects.acid_spore_count = 4;
-    g.units[carrier].order_wait = 0;
+    g.units[carrier].order_wait.0 = 0;
     g.run_gated_body(carrier);
     assert_eq!(g.units[ghost].order.0, 0x73, "the Ghost casts Lockdown");
     assert_eq!(g.units[ghost].order_target.unit, carrier, "at the Carrier");

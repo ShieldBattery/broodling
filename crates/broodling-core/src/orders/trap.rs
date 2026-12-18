@@ -43,10 +43,10 @@ impl Game {
                 u.order_state = 1;
             }
             1 => {
-                if is_disabled(&self.units[unit]) || self.units[unit].order_timer != 0 {
+                if is_disabled(&self.units[unit]) || self.units[unit].order_timer.0 != 0 {
                     return;
                 }
-                self.units[unit].order_timer = SEARCH_PERIOD;
+                self.units[unit].order_timer.0 = SEARCH_PERIOD;
                 let Some(target) = self.pick_random_target(unit) else {
                     return;
                 };

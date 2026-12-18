@@ -13,7 +13,7 @@ use broodling_core::orders::QueuedOrder;
 use broodling_core::path::{PathId, PathPool, PathRecord};
 use broodling_core::sprite::{DrawParam, Image, IscriptState, NO_RETURN, Sprite};
 use broodling_core::unit::{
-    BuildingFields, PowerupFields, ResourceFields, StatusEffects, Unit, WorkerFields,
+    BuildingFields, DeferredU8, PowerupFields, ResourceFields, StatusEffects, Unit, WorkerFields,
 };
 use broodling_rules::iscript::{instr_index_at_offset, script_by_header_offset};
 use broodling_rules::{FlingyId, ImageId, OrderId, SpriteId, UnitId, WeaponId};
@@ -222,8 +222,8 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
         order: OrderId(r.order),
         order_state: r.order_state,
         order_fow_unit: r.order_fow_unit,
-        order_timer: r.order_timer,
-        order_wait: r.order_wait,
+        order_timer: DeferredU8::new(r.order_timer),
+        order_wait: DeferredU8::new(r.order_wait),
         order_target: target(r.order_target),
         order_queue: Default::default(),
         order_queue_count: r.highlight_order_count,
@@ -246,7 +246,7 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
         build_gain: r.build_gain,
         previous_unit_id: r.previous_unit_id,
         wireframe_seed: r.wireframe_seed,
-        move_target_update_timer: r.move_target_update_timer,
+        move_target_update_timer: DeferredU8::new(r.move_target_update_timer),
         death_timer: r.death_timer,
         repulse: r.repulse,
         repulse_chunk: r.repulse_chunk,
@@ -267,7 +267,7 @@ fn unit(r: &UnitSnap, sprites: &Sprites, stale: bool) -> Result<Unit, ConvertErr
             maelstrom: st.maelstrom_timer,
             acid_spore_count: st.acid_spore_count,
             acid_spores: st.acid_spore_timers,
-            cycle: st.cycle,
+            cycle: DeferredU8::new(st.cycle),
             being_healed: r.is_being_healed,
         },
         path: if stale { None } else { r.path.map(PathId::new) },

@@ -145,10 +145,10 @@ impl Game {
         if !self.can_enter_transport(p, t) {
             return self.begin_next_queued_or_idle_order(t);
         }
-        if self.units[t].order_timer != 0 {
+        if self.units[t].order_timer.0 != 0 {
             return;
         }
-        self.units[t].order_timer = 7;
+        self.units[t].order_timer.0 = 7;
         if !self.units_within(t, p, 1) {
             self.set_unit_move_target_unit(t, p);
             return;
@@ -204,7 +204,7 @@ impl Game {
         // brought up to date first.
         self.materialize_deep_sleeper(t);
         let landed = self.units[t].status_flags & status::GROUNDED_BUILDING != 0;
-        if (self.units[t].order_timer != 0 && !landed) || is_disabled(&self.units[t]) {
+        if (self.units[t].order_timer.0 != 0 && !landed) || is_disabled(&self.units[t]) {
             return false;
         }
         // `find_transport_unload_position`: the passenger is moved onto the
@@ -214,7 +214,7 @@ impl Game {
         let Some(out) = self.find_placement_near_point(p, tpos, false) else {
             return false;
         };
-        self.units[t].order_timer = 15;
+        self.units[t].order_timer.0 = 15;
         self.move_unit(p, out);
         let sub = self.units[p].subunit;
         if sub.is_some() {
@@ -231,7 +231,7 @@ impl Game {
             return true;
         }
         if self.units[p].unit_id.0 == REAVER {
-            self.units[p].order_timer = 30;
+            self.units[p].order_timer.0 = 30;
             return true;
         }
         // The idle order above wakes the passenger only if it was issued.
@@ -309,7 +309,7 @@ impl Game {
     /// other transport puts out its first passenger and keeps the order while more remain.
     pub(super) fn order_unload(&mut self, t: Slot) {
         let landed = self.units[t].status_flags & status::GROUNDED_BUILDING != 0;
-        if !landed && self.units[t].order_timer != 0 {
+        if !landed && self.units[t].order_timer.0 != 0 {
             return;
         }
         let (mut seen, mut ok) = (false, false);

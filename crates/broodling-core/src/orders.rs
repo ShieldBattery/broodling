@@ -403,8 +403,8 @@ impl Game {
         }
         u.status_flags &= !(0x8 | 0x0800_0000);
         u.order_flags &= !1;
-        u.order_wait = 0;
-        u.move_target_update_timer = 0;
+        u.order_wait.0 = 0;
+        u.move_target_update_timer.0 = 0;
         self.set_order(unit, o);
         // A unit with no AI forgets its previous attacker.
         if self.units[unit].ai == crate::ai::UnitAi::None {

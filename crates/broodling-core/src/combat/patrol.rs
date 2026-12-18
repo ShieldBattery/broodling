@@ -47,10 +47,10 @@ impl Game {
                 return self.flag_auto_attack(unit);
             }
         }
-        if self.units[unit].order_timer != 0 {
+        if self.units[unit].order_timer.0 != 0 {
             return;
         }
-        self.units[unit].order_timer = 15;
+        self.units[unit].order_timer.0 = 15;
         if self.units[unit].unit_id.0 == MEDIC
             && let Some(h) = self.find_medic_heal_target(unit)
             && self.units[unit].order_target.unit.is_none()
@@ -123,10 +123,10 @@ mod tests {
         };
         g.issue_immediate_order(u, PATROL, t, NO_FOW);
         g.append_patrol(u, t);
-        g.units[u].order_timer = 0;
+        g.units[u].order_timer.0 = 0;
         g.order_patrol(u);
         let x = &g.units[u];
         assert_eq!((x.order, x.order_state), (OrderId(0x60), 0));
-        assert_eq!(x.order_timer, 0, "the rest of the body did not run");
+        assert_eq!(x.order_timer.0, 0, "the rest of the body did not run");
     }
 }

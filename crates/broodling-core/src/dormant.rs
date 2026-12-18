@@ -94,14 +94,14 @@ impl Game {
             self.why_awake(unit)
         );
         let u = &mut self.units[unit];
-        u.order_timer = countdown(u.order_timer);
-        u.move_target_update_timer = countdown(u.move_target_update_timer);
-        let cycle = u.effects.cycle.wrapping_add(1);
-        u.effects.cycle = if cycle >= 8 { 0 } else { cycle };
+        u.order_timer.0 = countdown(u.order_timer.0);
+        u.move_target_update_timer.0 = countdown(u.move_target_update_timer.0);
+        let cycle = u.effects.cycle.0.wrapping_add(1);
+        u.effects.cycle.0 = if cycle >= 8 { 0 } else { cycle };
         if kind == dormancy::DISABLED || kind == dormancy::DISABLED_FAST {
             // `ai_focus_disabled`: nothing holds the unit but the flag, so no AI is told.
-            if u.order_timer == 0 {
-                u.order_timer = 15;
+            if u.order_timer.0 == 0 {
+                u.order_timer.0 = 15;
             }
             return true;
         }
@@ -109,8 +109,8 @@ impl Game {
             self.run_gated_body(unit);
             return false;
         }
-        let read = u.order_wait;
-        u.order_wait = read.wrapping_sub(1);
+        let read = u.order_wait.0;
+        u.order_wait.0 = read.wrapping_sub(1);
         if read != 0 {
             return true;
         }
@@ -122,7 +122,7 @@ impl Game {
             && u.ai_spell_flags == 0
             && u.unit_id.0 != INTERCEPTOR
         {
-            u.order_wait = crate::cadence::ORDER_WAIT_AFTER_RUN;
+            u.order_wait.0 = crate::cadence::ORDER_WAIT_AFTER_RUN;
             return true;
         }
         self.run_gated_body(unit);
@@ -153,7 +153,7 @@ impl Game {
         let id = u.unit_id.index();
         let class = TIMER_CLASS[id];
         if (class & class::ZERGLING != 0
-            && (dormancy != dormancy::GATED || u.subunit.is_some() || u.effects.cycle >= 8))
+            && (dormancy != dormancy::GATED || u.subunit.is_some() || u.effects.cycle.0 >= 8))
             || u.secondary_order.0 == 0x95
             || (u.cooldowns[0] | u.cooldowns[1] | u.cooldowns[2]) != 0
             || u.death_timer != 0
@@ -205,7 +205,7 @@ impl Game {
         if class & class::ZERGLING != 0 {
             return dormancy::ZERGLING_FAST;
         }
-        if u.subunit.is_none() && u.effects.cycle < 8 {
+        if u.subunit.is_none() && u.effects.cycle.0 < 8 {
             if dormancy == dormancy::GATED {
                 if u.unit_id.0 != INTERCEPTOR
                     && ((u.order.0 == NOTHING && u.order_queue.is_empty())
@@ -383,7 +383,7 @@ mod tests {
             a.materialize_deep_sleeper(depot);
             assert_eq!(a.units.dormant[depot.index()], dormancy::NOTHING_FAST);
             a.units[depot].ai_spell_flags = 1;
-            a.units[depot].order_wait = wait;
+            a.units[depot].order_wait.0 = wait;
             let mut b = a.clone();
             for frame in 0..20 {
                 b.materialize_all_deep_sleepers();

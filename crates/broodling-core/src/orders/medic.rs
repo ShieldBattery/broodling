@@ -342,7 +342,7 @@ impl Game {
         }
         // `unit_update_move_target_position_if_ready`: a refusal by a Medic with
         // AI ends the step.
-        if self.units[m].move_target_update_timer == 0 {
+        if self.units[m].move_target_update_timer.0 == 0 {
             let p = self.units[m].order_target.pos;
             if !self.update_move_target_position(m, p) {
                 return;
@@ -351,10 +351,10 @@ impl Game {
         if self.reached(m) != 0 {
             return self.begin_next_queued_or_idle_order(m);
         }
-        if self.units[m].order_timer != 0 {
+        if self.units[m].order_timer.0 != 0 {
             return;
         }
-        self.units[m].order_timer = 15;
+        self.units[m].order_timer.0 = 15;
         let Some(t) = self.find_medic_heal_target(m) else {
             return;
         };
@@ -389,10 +389,10 @@ impl Game {
             self.units[m].order_target.unit = Slot::NONE;
         }
         self.unit_set_animation(m, Animation::WalkingToIdle, true);
-        if self.units[m].order_timer != 0 {
+        if self.units[m].order_timer.0 != 0 {
             return;
         }
-        self.units[m].order_timer = 15;
+        self.units[m].order_timer.0 = 15;
         match self.find_medic_heal_target(m) {
             Some(t) => self.set_medic_target(m, t),
             None => self.units[m].order_target.unit = Slot::NONE,

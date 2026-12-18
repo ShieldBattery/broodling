@@ -56,7 +56,7 @@ impl Game {
     pub(crate) fn order_in_gas_building(&mut self, w: Slot) {
         if self.logic_fix(crate::ruleset::LogicFix::GasWorkerUnwalkableExit)
             && self.units[w].order_state == 5
-            && self.units[w].order_timer == 0
+            && self.units[w].order_timer.0 == 0
         {
             self.free_gas_worker_from_unwalkable(w);
         }
@@ -77,9 +77,9 @@ impl Game {
                 self.detach_and_hide(w);
                 let u = &mut self.units[w];
                 u.order_state = 5;
-                u.order_timer = INSIDE;
+                u.order_timer.0 = INSIDE;
             }
-            5 if self.units[w].order_timer == 0 => self.leave_gas_building(w, t),
+            5 if self.units[w].order_timer.0 == 0 => self.leave_gas_building(w, t),
             _ => {}
         }
     }
@@ -139,7 +139,7 @@ impl Game {
     /// 0x53 state 5 at timer 0: the exit, the cargo, and the trip back.
     fn leave_gas_building(&mut self, w: Slot, t: Slot) {
         let Some((pos, dir)) = self.gas_exit_position(w, t) else {
-            self.units[w].order_timer = BLOCKED_EXIT;
+            self.units[w].order_timer.0 = BLOCKED_EXIT;
             return;
         };
         self.set_unit_direction(w, dir);

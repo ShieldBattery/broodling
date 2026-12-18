@@ -474,12 +474,14 @@ built except the order wait as a wake frame.
   rebuilt.
 
   While a unit is parked, its record's `order_timer`, `order_wait` (for `NOTHING_FAST`),
-  `move_target_update_timer` and `effects.cycle` are stale. Code that writes one of them on a
-  unit that may be parked materializes it first (`wake_unit`, `materialize_deep_sleeper`), or the
-  write would be aged by the steps slept before it; code that reads one goes through the
-  accessors (`Game::unit_order_timer`, `unit_order_wait`, `unit_move_target_update_timer`,
-  `unit_status_cycle`). Debug builds keep each sleeper's fields as they stood when it parked and
-  check at every Pass 9 that its record still holds them.
+  `move_target_update_timer` and `effects.cycle` are stale. Each is stored as a one-byte
+  `DeferredU8` whose read is crate-private, so outside crates cannot read a stale value from
+  `Game::units` and must use the accessors (`Game::unit_order_timer`, `unit_order_wait`,
+  `unit_move_target_update_timer`, `unit_status_cycle`) or `Game::unit` (which returns a settled
+  copy). Crate-internal code that writes one of them on a unit that may be parked materializes it
+  first (`wake_unit`, `materialize_deep_sleeper`), or the write would be aged by the steps slept
+  before it. Debug builds keep each sleeper's fields as they stood when it parked and check at
+  every Pass 9 that its record still holds them.
 - **The unit walks leave the game's last unit in the iscript contexts.** Each step of the game's
   movement and body walks (passes 6 and 9) sets both contexts to its unit, and whatever changes
   them inside a step restores them, so after either walk both name the last unit the walk

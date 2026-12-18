@@ -417,10 +417,10 @@ impl Game {
     /// the order timer has run out it is reloaded to 7 and the unit casts or retargets (an
     /// attack order on a burrowed unit unburrows it first).
     pub(crate) fn ai_burrowed_turn(&mut self, u: Slot) {
-        if self.unit_ai(u) == UnitAi::None || self.units[u].order_timer != 0 {
+        if self.unit_ai(u) == UnitAi::None || self.units[u].order_timer.0 != 0 {
             return;
         }
-        self.units[u].order_timer = 7;
+        self.units[u].order_timer.0 = 7;
         if !self.ai_spell_cast(u, false) {
             self.ai_update_attack_target(u, true);
         }

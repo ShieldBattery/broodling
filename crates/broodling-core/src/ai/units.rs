@@ -79,10 +79,10 @@ impl Game {
     /// Computer AI (0x9C; `order_computer_ai`), gated: it acts when the order
     /// timer has run out, which it then reloads.
     pub(crate) fn order_computer_ai(&mut self, u: Slot) {
-        if self.units[u].order_timer != 0 {
+        if self.units[u].order_timer.0 != 0 {
             return;
         }
-        self.units[u].order_timer = 15;
+        self.units[u].order_timer.0 = 15;
         let id = self.units[u].unit_id;
         if id.0 == LARVA {
             self.order_larva(u);
@@ -106,11 +106,11 @@ impl Game {
             UnitAi::Worker(w) => self.unit_ai_worker(u, w),
             UnitAi::Building(_) => {
                 let r = self.ai_try_progress_spending_request(u);
-                self.units[u].order_timer = if r { 45 } else { 3 };
+                self.units[u].order_timer.0 = if r { 45 } else { 3 };
             }
             UnitAi::Military(m) => {
                 self.unit_ai_military(u, m);
-                self.units[u].order_timer = 3;
+                self.units[u].order_timer.0 = 3;
             }
             _ => self.issue_immediate_order_without_target(u, idle),
         }
@@ -298,10 +298,10 @@ impl Game {
     /// order: a detector follows its region (state 1); one without a region patrols (state 2),
     /// taking a region that wants a detector once the AI has prepared an attack.
     pub(crate) fn order_ai_patrol(&mut self, u: Slot) {
-        if self.units[u].order_timer != 0 {
+        if self.units[u].order_timer.0 != 0 {
             return;
         }
-        self.units[u].order_timer = 15;
+        self.units[u].order_timer.0 = 15;
         match self.units[u].order_state {
             0 => {
                 let t = self.units[u].order_target.unit;
