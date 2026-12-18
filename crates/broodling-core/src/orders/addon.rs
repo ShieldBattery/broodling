@@ -193,6 +193,11 @@ impl Game {
         let player = self.units[b].player;
         // Unscored.
         self.unit_changing_player(a, player, false);
+        // The add-on's sprite (and its subunits') goes to the new owner too, even a neutral one.
+        // This matters once the building leaves the add-on: the add-on turns neutral again, but
+        // the game picks a neutral unit's side by its sprite's owner, so the taker's enemies
+        // attack the left add-on.
+        self.set_sprite_player_chain(a, player);
         self.unit_set_animation(a, Animation::Landing, true);
         // The game then hands a silo's missile to the player too, but it tests `b` for the silo,
         // which is never one: the missile keeps its owner.
@@ -242,6 +247,37 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_taken_neutral_addon_is_an_enemy_by_its_sprite_once_left() {
+        // Player 1's Factory takes a neutral Machine Shop, then leaves it. Player 0, player 1's
+        // enemy, should then see the Machine Shop as an enemy, because its sprite is player 1's.
+        let mut g = crate::testkit::game();
+        let factory = g.create_unit(UnitId(0x71), 400, 400, 1).expect("created");
+        let shop = g.create_unit(UnitId(0x78), 464, 416, 11).expect("created");
+        let goliath = g.create_unit(UnitId(0x03), 300, 300, 0).expect("created");
+        // Before that it is a plain neutral: every player starts allied with player 11.
+        assert!(!g.units_are_enemies(goliath, shop));
+        g.link_building_to_addon(factory, shop);
+        assert_eq!(g.sprites[g.units[shop].flingy.sprite].player, 1);
+        g.detach_addon(factory);
+        assert_eq!(g.units[shop].player, 11);
+        assert!(g.units_are_enemies(goliath, shop));
+    }
+
+    #[test]
+    fn a_neutral_building_that_takes_an_addon_makes_its_sprite_neutral() {
+        // A neutral Starport takes player 1's Control Tower. The tower's sprite turns neutral too,
+        // so player 1's enemies leave it alone.
+        let mut g = crate::testkit::game();
+        let starport = g.create_unit(UnitId(0x72), 400, 400, 11).expect("created");
+        let tower = g.create_unit(UnitId(0x73), 464, 416, 1).expect("created");
+        let marine = g.create_unit(UnitId(0x00), 300, 300, 0).expect("created");
+        g.link_building_to_addon(starport, tower);
+        assert_eq!(g.units[tower].player, 11);
+        assert_eq!(g.sprites[g.units[tower].flingy.sprite].player, 11);
+        assert!(!g.units_are_enemies(marine, tower));
+    }
 
     #[test]
     fn place_addon_type_past_the_flags() {
