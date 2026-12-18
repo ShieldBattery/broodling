@@ -29,12 +29,13 @@ fn col<T: Copy>(column: &[T], id: impl Into<usize>) -> Option<T> {
 }
 
 /// Whether the game can give a unit's sprite this player. Usually a sprite has its unit's
-/// player, with two exceptions. A unit that became neutral (player 11) may keep its old owner's
-/// sprite, such as an add-on its building left or a defeated player's unit (`death.md` 1.8 step
-/// 7). A rescued unit keeps the rescuable player's sprite (`map-settings.md`, the rescue).
+/// player, with two exceptions. A unit given to a player past the eight playing ones may keep
+/// its old owner's sprite (`death.md` 1.8 step 7): above all one that became neutral (player
+/// 11), such as an add-on its building left or a defeated player's unit. A rescued unit keeps
+/// the rescuable player's sprite (`map-settings.md`, the rescue).
 fn sprite_player_fits(unit_player: u8, sprite_player: u8, player_types: &[u8]) -> bool {
     unit_player == sprite_player
-        || unit_player == 11
+        || unit_player >= 8
         || player_types.get(usize::from(sprite_player)) == Some(&player_kind::RESCUE_PASSIVE)
 }
 
@@ -404,6 +405,8 @@ fn a_units_sprite_player_may_differ_only_where_the_game_makes_it_differ() {
     // A neutral unit that was player 1's (a left add-on, a defeated player's unit) keeps
     // player 1's sprite.
     assert!(sprite_player_fits(11, 1, &types));
+    // So does a unit a trigger gave to another player past the eight playing ones.
+    assert!(sprite_player_fits(9, 1, &types));
     // A unit player 0 rescued keeps the rescuable player's sprite.
     assert!(sprite_player_fits(0, 2, &types));
     // Any other difference is a misread.
