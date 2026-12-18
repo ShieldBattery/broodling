@@ -111,38 +111,38 @@ impl Finder {
         let o = [i32::from(origin.x), i32::from(origin.y)];
         let mut lo = [i32::from(area.left), i32::from(area.top)];
         let mut hi = [i32::from(area.right), i32::from(area.bottom)];
-        let tracked = origin.unit.filter(|&u| self.contains(u));
+        let tracked = origin.unit.and_then(|u| self.edge_indices(u));
         // Per axis, the backward and forward cursors' starting indices, as `nearest` sets them.
         let mut start: [[Option<usize>; 2]; 2] = [[None; 2]; 2];
         for axis in [X, Y] {
             let (back, fwd) = match tracked {
-                Some(u) => {
-                    let p = self.pos[u.index()];
-                    (
-                        (p[axis * 2 + 1] as usize).checked_sub(1),
-                        p[axis * 2] as usize + 1,
-                    )
-                }
+                Some(p) => (
+                    (p[axis * 2 + 1] as usize).checked_sub(1),
+                    p[axis * 2] as usize + 1,
+                ),
                 None => {
                     let at = self.lower_bound(axis, o[axis]);
                     (at.checked_sub(1), at)
                 }
             };
-            start[axis] = [back, Some(fwd).filter(|&i| i < self.axes[axis].len())];
+            start[axis] = [back, Some(fwd).filter(|&i| i < self.axis_len(axis))];
         }
 
         let mut events = [Event::default(); MAX_EVENTS];
         let mut n = 0;
         for c in candidates {
-            if !self.contains(c) || origin.unit == Some(c) || !predicate(c) {
+            let Some(cp) = self.edge_indices(c) else {
+                continue;
+            };
+            if origin.unit == Some(c) || !predicate(c) {
                 continue;
             }
             let (x, y) = position_of(c);
             let pos = [i32::from(x), i32::from(y)];
             let distance = approximate_distance(pos[0] - o[0], pos[1] - o[1]);
-            for slot in 0..4 {
+            for (slot, &at) in cp.iter().enumerate() {
                 let axis = slot / 2;
-                let j = self.pos[c.index()][slot] as usize;
+                let j = at as usize;
                 let [back, fwd] = start[axis];
                 let reach = [
                     back.filter(|&b| j <= b).map(|b| (b - j, axis * 2)),
@@ -154,7 +154,7 @@ impl Finder {
                     }
                     events[n] = Event {
                         key: (round as u32, k as u8),
-                        coord: self.axes[axis][j].coord,
+                        coord: self.axis_entry(axis, j).1,
                         unit: c,
                         pos,
                         distance,

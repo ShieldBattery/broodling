@@ -1,6 +1,7 @@
 //! The nearest-unit search (spec 4.4, `find_nearest_unit_from_search_cursors`).
 
-use super::{Finder, Rect};
+use super::entry::{Edge, Idx};
+use super::{Core, Finder, Rect, Storage};
 use crate::geom::approximate_distance;
 use crate::list::Slot;
 
@@ -17,14 +18,8 @@ pub struct Origin {
     pub unit: Option<Slot>,
 }
 
-impl Finder {
-    /// Spec 4.4: the unit nearest `origin` whose position is inside `area`, ties to the unit found
-    /// first in the interleaved cursor order (x backward, x forward, y backward, y forward).
-    ///
-    /// `position_of` gives a unit's sprite position. `predicate` is called once per in-area edge
-    /// (so up to four times per unit) before the distance test; it is not called for the excluded
-    /// unit or for positions outside the area on the other axis.
-    pub fn nearest(
+impl<E: Edge, I: Idx> Core<E, I> {
+    fn nearest(
         &self,
         origin: Origin,
         area: Rect,
@@ -44,8 +39,8 @@ impl Finder {
                 Some(u) => {
                     let p = self.pos[u.index()];
                     (
-                        (p[axis * 2 + 1] as usize).checked_sub(1),
-                        Some(p[axis * 2] as usize + 1),
+                        p[axis * 2 + 1].as_usize().checked_sub(1),
+                        Some(p[axis * 2].as_usize() + 1),
                     )
                 }
                 None => {
@@ -70,7 +65,7 @@ impl Finder {
             for (k, slot) in cursors.iter_mut().enumerate() {
                 let Some(i) = *slot else { continue };
                 let (axis, forward) = (k / 2, k % 2 == 1);
-                let unit = self.axes[axis][i].unit;
+                let unit = self.axes[axis][i].unit();
                 let (ux, uy) = position_of(unit);
                 let p = [i32::from(ux), i32::from(uy)];
                 let (along, across) = (p[axis], p[1 - axis]);
@@ -108,6 +103,27 @@ impl Finder {
                     hi[axis] = hi[axis].min(o[axis] + best);
                 }
             }
+        }
+    }
+}
+
+impl Finder {
+    /// Spec 4.4: the unit nearest `origin` whose position is inside `area`, ties to the unit found
+    /// first in the interleaved cursor order (x backward, x forward, y backward, y forward).
+    ///
+    /// `position_of` gives a unit's sprite position. `predicate` is called once per in-area edge
+    /// (so up to four times per unit) before the distance test; it is not called for the excluded
+    /// unit or for positions outside the area on the other axis.
+    pub fn nearest(
+        &self,
+        origin: Origin,
+        area: Rect,
+        position_of: impl Fn(Slot) -> (i16, i16),
+        predicate: impl FnMut(Slot) -> bool,
+    ) -> Option<Slot> {
+        match &self.storage {
+            Storage::Narrow(c) => c.nearest(origin, area, position_of, predicate),
+            Storage::Wide(c) => c.nearest(origin, area, position_of, predicate),
         }
     }
 }

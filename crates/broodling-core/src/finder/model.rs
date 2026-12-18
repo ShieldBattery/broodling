@@ -216,35 +216,38 @@ impl Model {
 /// Assert the finder's arrays, back-indices and order equal the model's.
 pub fn assert_same(f: &Finder, m: &Model) {
     for (axis, model) in [(0, &m.x), (1, &m.y)] {
-        let got: Vec<Edge> = f.axes[axis]
-            .iter()
-            .map(|e| (e.coord, e.unit, e.high))
+        let len = f.axis_len(axis);
+        let got: Vec<Edge> = (0..len)
+            .map(|i| {
+                let (u, c, h) = f.axis_entry(axis, i);
+                (c, u, h)
+            })
             .collect();
         assert_eq!(&got, model, "axis {axis} order");
         assert!(
             got.windows(2).all(|w| w[0].0 <= w[1].0),
             "axis {axis} sorted"
         );
-        for (i, e) in f.axes[axis].iter().enumerate() {
-            let slot = axis * 2 + usize::from(e.high);
-            assert_eq!(f.pos[e.unit.index()][slot] as usize, i, "back-index");
-            let b = m.boxed(e.unit).unwrap();
+        for (i, &(_, unit, high)) in got.iter().enumerate() {
+            let slot = axis * 2 + usize::from(high);
+            let p = f.edge_indices(unit).expect("unit in finder");
+            assert_eq!(p[slot] as usize, i, "back-index");
+            let b = m.boxed(unit).unwrap();
             let across = if axis == 0 {
                 [b.top, b.bottom]
             } else {
                 [b.left, b.right]
             };
-            assert_eq!(e.across, across, "other-axis copy");
+            assert_eq!(f.axis_across(axis, i), across, "other-axis copy");
         }
     }
     f.assert_bands();
-    let present = f.axes[0].len() / 2;
-    let indexed = f.pos.iter().filter(|p| p[0] != super::NOT_IN).count();
+    f.assert_pos_consistent();
+    let present = f.axis_len(0) / 2;
+    let indexed = (0..f.capacity())
+        .filter(|&u| f.contains(Slot::new(u)))
+        .count();
     assert_eq!(present, indexed);
-    for p in &f.pos {
-        let in_count = p.iter().filter(|&&v| v != super::NOT_IN).count();
-        assert!(in_count == 0 || in_count == 4, "all four or none");
-    }
     assert!(
         f.marks.iter().all(|m| m.get() < super::LATE),
         "only the early generations stay"

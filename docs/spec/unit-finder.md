@@ -523,34 +523,90 @@ What is witnessed and what is assumed:
   y test on these coordinates is the game's test on indices, since the arrays are sorted: an
   index at or past `lower_bound_y(top)` holds a coordinate at or past `top`, and an index before
   the first one at or past `bottom` a coordinate below `bottom`.
-- **Band table** (`finder/bands.rs`): per array, for each 16-pixel band of coordinates, the
+- **Narrow and wide storage** (`finder/entry.rs`): a finder for at most `NARROW_MAX_UNITS` (4095)
+  units starts narrow: 8-byte `NarrowEdge` entries (16-bit coordinate, two 16-bit across
+  coordinates, and a 16-bit tag holding the 12-bit slot, 1-bit high flag and 3-bit folded
+  occupancy key) and a back-index table (`NarrowPos`) of one `[u16; 4]` per unit slot, indexed by
+  the slot, holding the array positions of the unit's `L`, `R`, `T` and `B` entries. A finder for
+  more units is wide from `Finder::new`: 16-byte `WideEdge` entries and `[u32; 4]` back-indices.
+  A narrow finder is widened (`Finder::widen`) when insertion, a move or an import
+  (`Finder::from_arrays`) brings a coordinate outside `i16`. A game the engine starts is never
+  widened: its unit capacity is at most 3400 and its positions stay inside a map at most 8192
+  pixels on a side. An imported state whose coordinates do not fit is widened at import.
+- **Area query y fast path** (`finder/query.rs`): once the generation window is closed,
+  `area_late` decides each unit in one pass over the x range, testing the y condition on each x
+  entry's copy of `T` and `B` (`passes_y`: `T` or `B` in `top..y_end`, and `T` at most the y
+  limit when there is one). `Occupancy::heights` holds the least and greatest `B - T` of every box
+  ever counted. When the least is at least 0, `top <= y_end` and the greatest is at most
+  `y_end - top`, no box spans `top..y_end` without an edge inside it, so `T` or `B` lies in it
+  exactly when `B >= top` and `T < y_end`; with a y limit below `y_end`, `passes_y` is `B >= top`
+  and `T <= limit`. When that bound (`y_end`, or the limit) fits in `i16`, the walk uses this
+  two-compare test instead. `Occupancy::widths` likewise ends the walk early when the x test has
+  a limit: a kept unit's first edge in the range is its `L`, at most the limit, or, for an `L`
+  before the range, its `R`, at most the greatest width counted past `rect.left`. Debug builds
+  compare the two-compare test with `passes_y` on every entry the walk tests, and check that no
+  entry between that early end and the full x range would be kept. The property tests
+  (`finder/query_tests.rs`) compare the area query once the window is closed with the three-pass
+  walk.
+- **Band table** (`finder/bands.rs`): per array, for each 32-pixel band of coordinates, the
   index of the band's first entry, so a lower bound (the queries' starts and ends, insertion,
   the short search's unit pass) is a lookup and a search over one band's entries. The table
   depends only on which coordinates are present, not on how equal ones are arranged, so it
   changes exactly where a coordinate does: insertion, removal, a move whose edge crosses a band
-  edge, and import, which recounts it. Debug builds check every lookup against a search over
-  the whole array.
+  edge, and import, which recounts it. Late border queries also check `Bands::has_entry_in` on
+  the y band table first: whenever an intervening band is non-empty or every covering band is
+  empty, the y-edge presence test finishes without a binary search or y-array load. Debug builds
+  check every lookup and presence test against a full search.
 - The movement sweep (4.3) finds its start from the mover's own entry instead of a binary search:
   every entry before the mover's `R` is at most `R`, so `lower_bound_x(R)` is reached by stepping
   back over the entries equal to it, and likewise `upper_bound_x(L)` forward from `L`. Its one
   caller takes the first acceptable entry with a pure test, so `sweep_find` stops there instead
-  of building the list.
+  of building the list. On narrow storage, where 16-bit coordinates are strictly monotonic along
+  each array, `sweep_find` scans 8-entry (one cache line) chunks with branchless bitmasks
+  combining the sweep bound, across-axis overlap and self-exclusion, stopping on the first chunk
+  whose far edge passes the bound; debug builds cross-check every chunk mask against scalar tests.
 - **Occupancy counts** (`finder/occupancy.rs`): per 256-pixel cell, a count of the units in the
   finder by key, each unit counted in the cell of its stored `(L, T)`. `may_hold(rect, keys)` is
   false only when no unit of those keys can be in a border query's result: with `w` the least
   and `W` the greatest `R - L` of the boxes ever counted and `H` the greatest `B - T`, such a
-  unit has `L` in `left - W..right - w` and `T` in `top - H..bottom`. The key is the unit's player, except
-  that a unit of player 11 whose sprite belongs to another player is keyed 12
-  (`Game::finder_key`), since `units_are_enemies` judges it by the sprite's player. The counts
-  change wherever the corner or the key does: insertion, removal, a move crossing a cell edge,
-  and a key change of a unit in the finder. Keys are refreshed before every insertion, when a
-  unit changes player (`unit_changing_player`), when its sprite's player is set
+  unit has `L` in `left - W..right - w` and `T` in `top - H..bottom`. `may_hold_mask` returns the
+  subset of `keys` actually present in those cells, letting keyed border scans skip the full
+  16-bit key lookup whenever no bucket-7 key is present, and letting target acquisition return
+  before loading weapon, range or attacker-box state when no enemy occupies the area. Every late
+  border query is gated by `may_hold(rect, u16::MAX)`, cross-checked in debug builds. The key is
+  the unit's player, except that a unit of player 11 whose sprite belongs to another player is
+  keyed 12 (`Game::finder_key`), since `units_are_enemies` judges it by the sprite's player. The
+  counts change wherever the corner or the key does: insertion, removal, a move crossing a cell
+  edge, and a key change of a unit in the finder. Keys are refreshed before every insertion, when
+  a unit changes player (`unit_changing_player`), when its sprite's player is set
   (`apply_to_unit_and_subunit_chain`), after a type change's new sprite takes the old one's
-  player, and on import. A sprite that goes away turns a key 12
-  unit's judged player into 11 without a refresh, which only makes the counts more cautious;
-  debug builds check every frame that each key is right or so cautious. Nothing in the game
-  reads the counts; target acquisition uses them to skip queries and the keys to drop allied
-  units from a query's result before looking at them (`combat-orders.md` 7).
+  player, and on import. A sprite that goes away turns a key 12 unit's judged player into 11
+  without a refresh, which only makes the counts more cautious; debug builds check every frame
+  that each key is right or so cautious. Nothing in the game reads the counts; target acquisition
+  uses them to skip queries and the keys (folded into 3 inline bits of each `NarrowEdge`, with
+  exact buckets for players 0–5 and neutral 11) to drop allied and neutral units inside the scan
+  and stream matching candidates without a buffer (`combat-orders.md` 7).
+- The occupancy counts are kept per domain as well as per key: each unit is counted as ground
+  or air by its `status::FLYING` flag when its key is given (`Finder::set_key_with_domain`).
+  The flag changes only between `end_collision_tracking` and `begin_collision_tracking` (lift,
+  land, map-start lift, type change), and the latter refreshes the key, so a unit's domain in the
+  counts is always its current one; debug builds check that every frame with the keys. Target
+  acquisition asks `may_hold_mask_domain` only for the domains its attacker can hit (its weapon
+  holder's ground and air weapons, or the fixed rule of the special attackers), so a unit
+  with only an anti-air weapon skips the scan when only ground enemies are near, and the
+  reverse. Debug builds check an empty answer, and the units a keyed scan leaves out, against the
+  unkeyed `border_each` over the same rectangle, which also checks each unit's stored key and
+  domain at that moment (`combat-orders.md` 7).
+- **Flat-block 2D grid** (`finder/grid.rs`): on narrow storage, a pre-allocated grid of 72 by 72
+  cells of 128 pixels indexing each unit by `(L, T)` in 32-byte blocks (13 unit slots per block),
+  alongside a box cache of one 8-byte aligned `[i16; 4]` per unit slot (`Box<[Box4]>`) and a
+  bitmask of occupied cells per row (`row_bits`, one `u128` per row of cells) so empty cells are
+  skipped with `trailing_zeros`. It
+  accelerates `Finder::copy_unit_edges` for the short search's four-side expansion window.
+  Matching units per side are tagged with their exact finder array index and insertion-sorted so
+  emitted obstacle edges preserve exact array order; windows exceeding the cell or per-side hit
+  cap fall back to the 1D strip walk, and debug builds cross-check every emitted side against the
+  strip walk.
 - A nearest search whose caller can list a superset of what its pure predicate accepts
   (`Finder::nearest_among`) replays 4.4 over the listed units' entries alone instead of walking.
   Cursor `k` reaches entry `j` at round `|j - start_k|` unless something killed it on the way,

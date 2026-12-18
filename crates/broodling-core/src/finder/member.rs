@@ -25,6 +25,6 @@ impl Finder {
             return false;
         }
         let y_begin = self.lower_bound(Y, t);
-        self.axes[Y].get(y_begin).is_some_and(|e| e.coord < bo)
+        y_begin < self.axis_len(Y) && self.axis_entry(Y, y_begin).1 < bo
     }
 }

@@ -1,7 +1,533 @@
 //! The border query, the area query and the movement sweep (spec 4.1 to 4.3).
 
-use super::{Entry, Finder, LATE, NOT_IN, Rect, X, Y};
+use super::entry::{Edge, Idx, NarrowEdge, fold_key_mask};
+use super::{Core, Finder, LATE, Mark, Rect, Storage, X, Y};
 use crate::list::Slot;
+
+impl<E: Edge, I: Idx> Core<E, I> {
+    fn border_ranges(&self, rect: Rect) -> Option<(usize, usize, usize, usize)> {
+        let y_begin = self.lower_bound(Y, rect.top.into());
+        let y_end = self.lower_bound(Y, rect.bottom.into()).max(y_begin);
+        let x_begin = self.lower_bound(X, rect.left.into());
+        if y_end == y_begin || x_begin >= self.axes[X].len() {
+            return None;
+        }
+        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
+        Some((x_begin, x_end, y_begin, y_end))
+    }
+
+    fn border_early(&self, marks: &[Mark], g: u8, rect: Rect, out: &mut Vec<Slot>) {
+        let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
+            return;
+        };
+        for e in &self.axes[X][x_begin..x_end] {
+            let unit = e.unit();
+            let u = unit.index();
+            if marks[u].get() == g {
+                continue;
+            }
+            marks[u].set(g);
+            let p = self.pos[u];
+            if p[3].as_usize() >= y_begin && p[2].as_usize() < y_end {
+                out.push(unit);
+            }
+        }
+    }
+
+    fn border_each_early(&self, marks: &[Mark], g: u8, rect: Rect, mut f: impl FnMut(Slot)) {
+        let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
+            return;
+        };
+        for (i, e) in self.axes[X].iter().enumerate().take(x_end).skip(x_begin) {
+            let unit = e.unit();
+            let u = unit.index();
+            let p = self.pos[u];
+            let left = p[0].as_usize();
+            if (i == left || left < x_begin)
+                && marks[u].get() != g
+                && p[3].as_usize() >= y_begin
+                && p[2].as_usize() < y_end
+            {
+                f(unit);
+            }
+        }
+        for e in &self.axes[X][x_begin..x_end] {
+            marks[e.unit().index()].set(g);
+        }
+    }
+
+    #[inline]
+    fn border_late(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+        let [xs, ys] = &self.axes;
+        let (top, bottom) = (i32::from(rect.top), i32::from(rect.bottom));
+        // Empty unless some y entry lies in `top..bottom` (spec 4.1).
+        if !self.bands[Y].has_entry_in(ys, top, bottom) {
+            return;
+        }
+        let x_begin = self.lower_bound(X, rect.left.into());
+        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
+        let in_y = |e: &E| e.in_y_range(rect.top, rect.bottom);
+        for_each_passing(&xs[x_begin..x_end], in_y, |e| {
+            let unit = e.unit();
+            if !e.high() || self.pos[unit.index()][0].as_usize() < x_begin {
+                f(unit);
+            }
+        });
+    }
+
+    #[inline]
+    pub(super) fn border_late_keyed(
+        &self,
+        rect: Rect,
+        keys: u16,
+        key_of: impl Fn(Slot) -> u8,
+        mut f: impl FnMut(Slot) -> bool,
+    ) {
+        let [xs, ys] = &self.axes;
+        let (top, bottom) = (i32::from(rect.top), i32::from(rect.bottom));
+        if !self.bands[Y].has_entry_in(ys, top, bottom) {
+            return;
+        }
+        let x_begin = self.lower_bound(X, rect.left.into());
+        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
+        let keys8 = fold_key_mask(keys);
+        let need_exact = keys & 0xf7c0 != 0;
+        let matches = |e: &E| {
+            debug_assert_eq!(
+                e.key_bucket(),
+                super::entry::key_bucket(key_of(e.unit())),
+                "inlined finder edge key bucket out of sync"
+            );
+            e.in_y_range(rect.top, rect.bottom) & (((keys8 >> e.key_bucket()) & 1) != 0)
+        };
+        for_each_passing_while(&xs[x_begin..x_end], matches, |e| {
+            let unit = e.unit();
+            // Buckets 0..=6 are exact (players 0..5 and neutral 11); only bucket 7 needs the
+            // full 16-bit key check, and only when `keys` holds a bucket-7 key.
+            let key_ok = !need_exact || e.key_bucket() < 7 || ((keys >> key_of(unit)) & 1 != 0);
+            if key_ok && (!e.high() || self.pos[unit.index()][0].as_usize() < x_begin) {
+                return f(unit);
+            }
+            true
+        });
+    }
+
+    fn area_early(
+        &self,
+        marks: &[Mark],
+        rect: Rect,
+        (x_end, x_limit): (i32, Option<i32>),
+        (y_end, y_limit): (i32, Option<i32>),
+        out: &mut Vec<Slot>,
+    ) {
+        let x_begin = self.lower_bound(X, rect.left.into());
+        let x_stop = self.lower_bound(X, x_end);
+        let y_begin = self.lower_bound(Y, rect.top.into());
+        let y_stop = self.lower_bound(Y, y_end);
+        let [xs, ys] = &self.axes;
+        if x_begin >= x_stop || y_begin >= y_stop {
+            return;
+        }
+        // Pass 1: x range, mark 1 where the widened x test passes.
+        for e in &xs[x_begin..x_stop] {
+            let u = e.unit().index();
+            let low = xs[self.pos[u][0].as_usize()].coord();
+            marks[u].set(u8::from(x_limit.is_none_or(|lim| low <= lim)));
+        }
+        // Pass 2: y range, mark 3 where the widened y test passes and the mark is 1.
+        for e in &ys[y_begin..y_stop] {
+            let u = e.unit().index();
+            let low = ys[self.pos[u][2].as_usize()].coord();
+            if marks[u].get() == 1 && y_limit.is_none_or(|lim| low <= lim) {
+                marks[u].set(3);
+            }
+        }
+        // Pass 3: x range again, output marks of 3 and reset every visited mark.
+        for e in &xs[x_begin..x_stop] {
+            let unit = e.unit();
+            let u = unit.index();
+            if marks[u].get() == 3 {
+                out.push(unit);
+            }
+            marks[u].set(0);
+        }
+    }
+
+    fn area_late(
+        &self,
+        rect: Rect,
+        (x_end, x_limit): (i32, Option<i32>),
+        (y_end, y_limit): (i32, Option<i32>),
+        max_counted_width: i32,
+        counted_heights: (i32, i32),
+        out: &mut Vec<Slot>,
+    ) {
+        let xs = &self.axes[X];
+        let top = i32::from(rect.top);
+        let x_begin = self.lower_bound(X, rect.left.into());
+        // A unit kept has its `L` at most `right`; when that lies before the range, its `R`, at
+        // most the widest box counted past `L`, is its first edge in it. No later entry is one.
+        let x_stop_coord = x_limit.map_or(x_end, |right| {
+            let widest = i32::from(rect.left) + max_counted_width;
+            x_end.min((right + 1).max(widest))
+        });
+        let x_stop = self.lower_bound(X, x_stop_coord).max(x_begin);
+        let y_lim = y_limit.unwrap_or(i32::MAX);
+        let in_y = |c: i32| (top <= c) & (c < y_end);
+        let passes_y = |e: &E| {
+            let [t, b] = e.across();
+            (in_y(t) | in_y(b)) & (t <= y_lim)
+        };
+        // Every index before `x_begin` has coordinate `< rect.left`, so when `rect.left <= lim`
+        // any unit whose `L` lies before `x_begin` automatically satisfies `L <= lim` without
+        // reloading `xs[l]`.
+        let left_le_lim = x_limit.is_none_or(|lim| i32::from(rect.left) <= lim);
+        let kept = |e: &E| {
+            if !e.high() {
+                x_limit.is_none_or(|lim| e.coord() <= lim)
+            } else {
+                let l = self.pos[e.unit().index()][0].as_usize();
+                l < x_begin && (left_le_lim || x_limit.is_none_or(|lim| xs[l].coord() <= lim))
+            }
+        };
+        #[cfg(debug_assertions)]
+        {
+            let full_end = self.lower_bound(X, x_end).max(x_begin);
+            debug_assert!(
+                xs[x_stop..full_end]
+                    .iter()
+                    .all(|e| !(passes_y(e) && kept(e)))
+            );
+        }
+        if x_begin >= x_stop {
+            return;
+        }
+        // When no box is inverted (`min_h >= 0`) and none is tall enough to span `[top, y_end)`
+        // without an edge inside it (`B - T >= y_end - top + 1`, so `max_h <= y_end - top`), the
+        // 5-compare `passes_y` reduces to a 2-compare 16-bit interval test. Debug builds compare
+        // the two on every entry the walk tests.
+        let same = |fast: bool, e: &E| {
+            debug_assert_eq!(fast, passes_y(e), "area y fast test differs");
+            fast
+        };
+        let (min_h, max_h) = counted_heights;
+        if min_h >= 0 && top <= y_end && max_h <= y_end - top {
+            if let Some(lim) = y_limit {
+                if lim < y_end && NarrowEdge::fits(lim) {
+                    let lim16 = lim as i16;
+                    for_each_passing(
+                        &xs[x_begin..x_stop],
+                        |e| same(e.in_y_le(rect.top, lim16), e),
+                        |e| {
+                            if kept(e) {
+                                out.push(e.unit());
+                            }
+                        },
+                    );
+                    return;
+                }
+            } else if NarrowEdge::fits(y_end) {
+                let end16 = y_end as i16;
+                for_each_passing(
+                    &xs[x_begin..x_stop],
+                    |e| same(e.in_y_range(rect.top, end16), e),
+                    |e| {
+                        if kept(e) {
+                            out.push(e.unit());
+                        }
+                    },
+                );
+                return;
+            }
+        }
+        for_each_passing(&xs[x_begin..x_stop], passes_y, |e| {
+            if kept(e) {
+                out.push(e.unit());
+            }
+        });
+    }
+
+    #[inline]
+    fn sweep_find(
+        &self,
+        mover: Slot,
+        dx: i32,
+        dy: i32,
+        mut accept: impl FnMut(Slot) -> bool,
+    ) -> Option<Slot> {
+        let p = self.pos[mover.index()];
+        if p[0] == I::NOT_IN {
+            return None;
+        }
+        for (axis, d, d_across) in [(X, dx, dy), (Y, dy, dx)] {
+            if d == 0 {
+                continue;
+            }
+            let a = &self.axes[axis];
+            if d > 0 {
+                let hi_idx = p[axis * 2 + 1].as_usize();
+                let high = a[hi_idx];
+                let hc = high.coord();
+                let limit = h(hc.wrapping_add(d));
+                let has_prev_eq = hi_idx > 0 && a[hi_idx - 1].coord() == hc;
+                let has_next_in = hi_idx + 1 < a.len() && h(a[hi_idx + 1].coord()) <= limit;
+                // Common case: no equal neighbor before `hi_idx` and no entry after it within
+                // `limit`, so only `mover`'s own edge lies in range.
+                if !has_prev_eq && !has_next_in {
+                    continue;
+                }
+                let [a0, a1] = high.across();
+                // The other-axis range of the mover's box, swept along that axis by its delta.
+                let (o_lo, o_hi) = (h(a0.wrapping_add(d_across)), h(a1.wrapping_add(d_across)));
+                // `lower_bound(R)`: back from the mover's `R` entry over the equal ones.
+                let start = if has_prev_eq {
+                    let mut s = hi_idx - 1;
+                    while s > 0 && a[s - 1].coord() == hc {
+                        s -= 1;
+                    }
+                    s
+                } else if h(hc) <= limit {
+                    hi_idx + 1
+                } else {
+                    continue;
+                };
+                for e in &a[start..] {
+                    if h(e.coord()) > limit {
+                        break;
+                    }
+                    if e.overlaps_across_16(o_lo, o_hi) {
+                        let unit = e.unit();
+                        if unit != mover && accept(unit) {
+                            return Some(unit);
+                        }
+                    }
+                }
+            } else {
+                let lo_idx = p[axis * 2].as_usize();
+                let low = a[lo_idx];
+                let lc = low.coord();
+                let limit = h(lc.wrapping_add(d));
+                let has_next_eq = lo_idx + 1 < a.len() && a[lo_idx + 1].coord() == lc;
+                let has_prev_in = lo_idx > 0 && h(a[lo_idx - 1].coord()) >= limit;
+                if !has_next_eq && !has_prev_in {
+                    continue;
+                }
+                let [a0, a1] = low.across();
+                let (o_lo, o_hi) = (h(a0.wrapping_add(d_across)), h(a1.wrapping_add(d_across)));
+                // `upper_bound(L)`: on from the mover's `L` entry over the equal ones.
+                let end = if has_next_eq {
+                    let mut e = lo_idx + 2;
+                    while e < a.len() && a[e].coord() == lc {
+                        e += 1;
+                    }
+                    e
+                } else if h(lc) >= limit {
+                    lo_idx
+                } else {
+                    continue;
+                };
+                for e in a[..end].iter().rev() {
+                    if h(e.coord()) < limit {
+                        break;
+                    }
+                    if e.overlaps_across_16(o_lo, o_hi) {
+                        let unit = e.unit();
+                        if unit != mover && accept(unit) {
+                            return Some(unit);
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+impl Core<NarrowEdge, u16> {
+    #[inline]
+    fn sweep_find_narrow(
+        &self,
+        mover: Slot,
+        dx: i32,
+        dy: i32,
+        mut accept: impl FnMut(Slot) -> bool,
+    ) -> Option<Slot> {
+        let p = self.pos[mover.index()];
+        if p[0] == u16::NOT_IN {
+            return None;
+        }
+        let mover_raw = mover.index() as u16;
+        if dx != 0
+            && let Some(hit) = Self::sweep_axis_narrow(
+                &self.axes[X],
+                p[0].as_usize(),
+                p[1].as_usize(),
+                dx,
+                dy,
+                mover_raw,
+                &mut accept,
+            )
+        {
+            return Some(hit);
+        }
+        if dy != 0 {
+            return Self::sweep_axis_narrow(
+                &self.axes[Y],
+                p[2].as_usize(),
+                p[3].as_usize(),
+                dy,
+                dx,
+                mover_raw,
+                &mut accept,
+            );
+        }
+        None
+    }
+
+    #[inline]
+    fn sweep_axis_narrow(
+        a: &[NarrowEdge],
+        lo_idx: usize,
+        hi_idx: usize,
+        d: i32,
+        d_across: i32,
+        mover_raw: u16,
+        accept: &mut impl FnMut(Slot) -> bool,
+    ) -> Option<Slot> {
+        if d > 0 {
+            let high = a[hi_idx];
+            let hc = high.coord_i16();
+            let limit = hc.wrapping_add(d as i16);
+            if hc > limit {
+                return None;
+            }
+            let has_prev_eq = hi_idx > 0 && a[hi_idx - 1].coord_i16() == hc;
+            let has_next_in = hi_idx + 1 < a.len() && a[hi_idx + 1].coord_i16() <= limit;
+            if !has_prev_eq && !has_next_in {
+                return None;
+            }
+            let [a0, a1] = high.across();
+            let (o_lo, o_hi) = (h(a0.wrapping_add(d_across)), h(a1.wrapping_add(d_across)));
+            let start = if has_prev_eq {
+                let mut s = hi_idx - 1;
+                while s > 0 && a[s - 1].coord_i16() == hc {
+                    s -= 1;
+                }
+                s
+            } else {
+                hi_idx + 1
+            };
+            let (chunks, rem) = a[start..].as_chunks::<8>();
+            for chunk in chunks {
+                let test = |e: &NarrowEdge| {
+                    (e.coord_i16() <= limit)
+                        & e.overlaps_across_16(o_lo, o_hi)
+                        & (e.unit_raw() != mover_raw)
+                };
+                let lo = (u32::from(test(&chunk[0])) | (u32::from(test(&chunk[1])) << 1))
+                    | ((u32::from(test(&chunk[2])) << 2) | (u32::from(test(&chunk[3])) << 3));
+                let hi = ((u32::from(test(&chunk[4])) << 4) | (u32::from(test(&chunk[5])) << 5))
+                    | ((u32::from(test(&chunk[6])) << 6) | (u32::from(test(&chunk[7])) << 7));
+                let mut hits = lo | hi;
+                #[cfg(debug_assertions)]
+                for (k, e) in chunk.iter().enumerate() {
+                    let want = (e.coord_i16() <= limit)
+                        && e.overlaps_across_16(o_lo, o_hi)
+                        && e.unit_raw() != mover_raw;
+                    debug_assert_eq!((hits >> k) & 1 != 0, want);
+                }
+                while hits != 0 {
+                    let unit = chunk[hits.trailing_zeros() as usize].unit();
+                    if accept(unit) {
+                        return Some(unit);
+                    }
+                    hits &= hits - 1;
+                }
+                if chunk[7].coord_i16() > limit {
+                    return None;
+                }
+            }
+            for e in rem {
+                if e.coord_i16() > limit {
+                    return None;
+                }
+                if e.overlaps_across_16(o_lo, o_hi) && e.unit_raw() != mover_raw {
+                    let unit = e.unit();
+                    if accept(unit) {
+                        return Some(unit);
+                    }
+                }
+            }
+            None
+        } else {
+            let low = a[lo_idx];
+            let lc = low.coord_i16();
+            let limit = lc.wrapping_add(d as i16);
+            if lc < limit {
+                return None;
+            }
+            let has_next_eq = lo_idx + 1 < a.len() && a[lo_idx + 1].coord_i16() == lc;
+            let has_prev_in = lo_idx > 0 && a[lo_idx - 1].coord_i16() >= limit;
+            if !has_next_eq && !has_prev_in {
+                return None;
+            }
+            let [a0, a1] = low.across();
+            let (o_lo, o_hi) = (h(a0.wrapping_add(d_across)), h(a1.wrapping_add(d_across)));
+            let end = if has_next_eq {
+                let mut e = lo_idx + 2;
+                while e < a.len() && a[e].coord_i16() == lc {
+                    e += 1;
+                }
+                e
+            } else {
+                lo_idx
+            };
+            let (rem, chunks) = a[..end].as_rchunks::<8>();
+            for chunk in chunks.iter().rev() {
+                let test = |e: &NarrowEdge| {
+                    (e.coord_i16() >= limit)
+                        & e.overlaps_across_16(o_lo, o_hi)
+                        & (e.unit_raw() != mover_raw)
+                };
+                let lo = (u32::from(test(&chunk[0])) | (u32::from(test(&chunk[1])) << 1))
+                    | ((u32::from(test(&chunk[2])) << 2) | (u32::from(test(&chunk[3])) << 3));
+                let hi = ((u32::from(test(&chunk[4])) << 4) | (u32::from(test(&chunk[5])) << 5))
+                    | ((u32::from(test(&chunk[6])) << 6) | (u32::from(test(&chunk[7])) << 7));
+                let mut hits = lo | hi;
+                #[cfg(debug_assertions)]
+                for (k, e) in chunk.iter().enumerate() {
+                    let want = (e.coord_i16() >= limit)
+                        && e.overlaps_across_16(o_lo, o_hi)
+                        && e.unit_raw() != mover_raw;
+                    debug_assert_eq!((hits >> k) & 1 != 0, want);
+                }
+                while hits != 0 {
+                    let k = 31 - hits.leading_zeros() as usize;
+                    let unit = chunk[k].unit();
+                    if accept(unit) {
+                        return Some(unit);
+                    }
+                    hits ^= 1u32 << k;
+                }
+                if chunk[0].coord_i16() < limit {
+                    return None;
+                }
+            }
+            for e in rem.iter().rev() {
+                if e.coord_i16() < limit {
+                    return None;
+                }
+                if e.overlaps_across_16(o_lo, o_hi) && e.unit_raw() != mover_raw {
+                    let unit = e.unit();
+                    if accept(unit) {
+                        return Some(unit);
+                    }
+                }
+            }
+            None
+        }
+    }
+}
 
 impl Finder {
     /// Spec 4.1, `find_unit_borders_rect`: units with an x edge in `left..right` whose y range
@@ -15,19 +541,9 @@ impl Finder {
         if g == LATE {
             return self.border_late(rect, |u| out.push(u));
         }
-        let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
-            return;
-        };
-        for e in &self.axes[X][x_begin..x_end] {
-            let u = e.unit.index();
-            if self.marks[u].get() == g {
-                continue;
-            }
-            self.marks[u].set(g);
-            let p = self.pos[u];
-            if p[3] as usize >= y_begin && (p[2] as usize) < y_end {
-                out.push(e.unit);
-            }
+        match &self.storage {
+            Storage::Narrow(c) => c.border_early(&self.marks, g, rect, out),
+            Storage::Wide(c) => c.border_early(&self.marks, g, rect, out),
         }
     }
 
@@ -36,28 +552,14 @@ impl Finder {
     /// so no mark is needed to skip its second, and the marks are written only once `f` has seen
     /// every unit; this lets a search run inside another search's predicate (the AI's spell
     /// scoring inside its nearest-target search).
-    pub fn border_each(&self, rect: Rect, mut f: impl FnMut(Slot)) {
+    pub fn border_each(&self, rect: Rect, f: impl FnMut(Slot)) {
         let g = self.next_generation();
         if g == LATE {
             return self.border_late(rect, f);
         }
-        let Some((x_begin, x_end, y_begin, y_end)) = self.border_ranges(rect) else {
-            return;
-        };
-        for (i, e) in self.axes[X].iter().enumerate().take(x_end).skip(x_begin) {
-            let u = e.unit.index();
-            let p = self.pos[u];
-            let left = p[0] as usize;
-            if (i == left || left < x_begin)
-                && self.marks[u].get() != g
-                && p[3] as usize >= y_begin
-                && (p[2] as usize) < y_end
-            {
-                f(e.unit);
-            }
-        }
-        for e in &self.axes[X][x_begin..x_end] {
-            self.marks[e.unit.index()].set(g);
+        match &self.storage {
+            Storage::Narrow(c) => c.border_each_early(&self.marks, g, rect, f),
+            Storage::Wide(c) => c.border_each_early(&self.marks, g, rect, f),
         }
     }
 
@@ -67,35 +569,34 @@ impl Finder {
     /// `lower_bound_y(top)` holds a coordinate at or past `top`, and one before the first index
     /// at or past `bottom` a coordinate below `bottom`. A unit's second x edge in the range is
     /// skipped by index: its first is its left one unless that lies before the range.
+    #[inline]
     pub(super) fn border_late(&self, rect: Rect, mut f: impl FnMut(Slot)) {
-        let [xs, ys] = &self.axes;
-        let (top, bottom) = (i32::from(rect.top), i32::from(rect.bottom));
-        // Empty unless some y entry lies in `top..bottom` (spec 4.1).
-        let y_begin = self.lower_bound(Y, top);
-        if ys.get(y_begin).is_none_or(|e| e.coord >= bottom) {
+        if !self.may_hold(rect, u16::MAX) {
+            #[cfg(debug_assertions)]
+            match &self.storage {
+                Storage::Narrow(c) => {
+                    c.border_late(rect, |u| panic!("may_hold missed {u:?} in {rect:?}"))
+                }
+                Storage::Wide(c) => {
+                    c.border_late(rect, |u| panic!("may_hold missed {u:?} in {rect:?}"))
+                }
+            }
             return;
         }
-        let x_begin = self.lower_bound(X, rect.left.into());
-        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
-        let in_y = |e: &Entry| (e.across[1] >= top) & (e.across[0] < bottom);
-        for_each_passing(&xs[x_begin..x_end], in_y, |e| {
-            if !e.high || (self.pos[e.unit.index()][0] as usize) < x_begin {
-                f(e.unit);
-            }
-        });
+        match &self.storage {
+            Storage::Narrow(c) => c.border_late(rect, f),
+            Storage::Wide(c) => Self::border_late_wide(c, rect, &mut f),
+        }
     }
 
-    /// The x range `x_begin..x_end` a border query walks and the y range `y_begin..y_end` a
-    /// unit's entries must reach, or `None` when it walks nothing.
-    fn border_ranges(&self, rect: Rect) -> Option<(usize, usize, usize, usize)> {
-        let y_begin = self.lower_bound(Y, rect.top.into());
-        let y_end = self.lower_bound(Y, rect.bottom.into()).max(y_begin);
-        let x_begin = self.lower_bound(X, rect.left.into());
-        if y_end == y_begin || x_begin >= self.axes[X].len() {
-            return None;
-        }
-        let x_end = self.lower_bound(X, rect.right.into()).max(x_begin);
-        Some((x_begin, x_end, y_begin, y_end))
+    #[cold]
+    #[inline(never)]
+    fn border_late_wide(
+        c: &Core<super::entry::WideEdge, u32>,
+        rect: Rect,
+        f: &mut dyn FnMut(Slot),
+    ) {
+        c.border_late(rect, f);
     }
 
     /// The generation of the next border query (`find_unit_borders_rect`), counted
@@ -128,94 +629,35 @@ impl Finder {
     /// range zero; pass 2 also turns a stale 1 outside it into 3 (spec 4.6).
     pub fn area_query(&mut self, rect: Rect, out: &mut Vec<Slot>) {
         out.clear();
-        let (x_end, x_limit) = scan_end(rect.left, rect.right, self.max_width);
-        let (y_end, y_limit) = scan_end(rect.top, rect.bottom, self.max_height);
+        let x = scan_end(rect.left, rect.right, self.max_width);
+        let y = scan_end(rect.top, rect.bottom, self.max_height);
         if !self.generation_window_open() {
-            return self.area_late(rect, (x_end, x_limit), (y_end, y_limit), out);
-        }
-        let x_begin = self.lower_bound(X, rect.left.into());
-        let x_stop = self.lower_bound(X, x_end);
-        let y_begin = self.lower_bound(Y, rect.top.into());
-        let y_stop = self.lower_bound(Y, y_end);
-        let [xs, ys] = &self.axes;
-        if x_begin >= x_stop || y_begin >= y_stop {
+            let w = self.occupancy.widths.1;
+            let h = self.occupancy.heights;
+            match &self.storage {
+                Storage::Narrow(c) => c.area_late(rect, x, y, w, h, out),
+                Storage::Wide(c) => Self::area_late_wide(c, rect, x, y, w, h, out),
+            }
             return;
         }
-        // Pass 1: x range, mark 1 where the widened x test passes.
-        for e in &xs[x_begin..x_stop] {
-            let u = e.unit.index();
-            let low = xs[self.pos[u][0] as usize].coord;
-            self.marks[u].set(u8::from(x_limit.is_none_or(|lim| low <= lim)));
-        }
-        // Pass 2: y range, mark 3 where the widened y test passes and the mark is 1.
-        for e in &ys[y_begin..y_stop] {
-            let u = e.unit.index();
-            let low = ys[self.pos[u][2] as usize].coord;
-            if self.marks[u].get() == 1 && y_limit.is_none_or(|lim| low <= lim) {
-                self.marks[u].set(3);
-            }
-        }
-        // Pass 3: x range again, output marks of 3 and reset every visited mark.
-        for e in &xs[x_begin..x_stop] {
-            let u = e.unit.index();
-            if self.marks[u].get() == 3 {
-                out.push(e.unit);
-            }
-            self.marks[u].set(0);
+        match &self.storage {
+            Storage::Narrow(c) => c.area_early(&self.marks, rect, x, y, out),
+            Storage::Wide(c) => c.area_early(&self.marks, rect, x, y, out),
         }
     }
 
-    /// [`Self::area_query`] once the generation window is closed (spec 4.6), in one pass over the
-    /// x range without marks: a stale mark can then change no query, and what the three passes
-    /// decide is a test on each unit's coordinates. A unit is kept at its first x edge in the
-    /// range if the widened x test passes on its `L`, one of its `T` and `B` (the entry's copies)
-    /// lies in the y scan range, and the widened y test passes on its `T`.
-    fn area_late(
-        &self,
+    #[cold]
+    #[inline(never)]
+    fn area_late_wide(
+        c: &Core<super::entry::WideEdge, u32>,
         rect: Rect,
-        (x_end, x_limit): (i32, Option<i32>),
-        (y_end, y_limit): (i32, Option<i32>),
+        x: (i32, Option<i32>),
+        y: (i32, Option<i32>),
+        w: i32,
+        h: (i32, i32),
         out: &mut Vec<Slot>,
     ) {
-        let xs = &self.axes[X];
-        let top = i32::from(rect.top);
-        let y_limit = y_limit.unwrap_or(i32::MAX);
-        let x_begin = self.lower_bound(X, rect.left.into());
-        let full_end = self.lower_bound(X, x_end).max(x_begin);
-        // A unit kept has its `L` at most `right`; when that lies before the range, its `R`, at
-        // most the widest box counted past `L`, is its first edge in it. No later entry is one.
-        let x_end = x_limit.map_or(full_end, |right| {
-            let widest = i32::from(rect.left) + self.occupancy.widths.1;
-            self.lower_bound(X, x_end.min((right + 1).max(widest)))
-                .max(x_begin)
-        });
-        let in_y = |c: i32| (top <= c) & (c < y_end);
-        let passes_y =
-            |e: &Entry| (in_y(e.across[0]) | in_y(e.across[1])) & (e.across[0] <= y_limit);
-        // Whether a unit is kept at entry `e`, given that it passes the y tests.
-        let kept = |e: &Entry| {
-            let low = if !e.high {
-                e.coord
-            } else {
-                let l = self.pos[e.unit.index()][0] as usize;
-                if l >= x_begin {
-                    // Its `L` entry came first.
-                    return false;
-                }
-                xs[l].coord
-            };
-            x_limit.is_none_or(|lim| low <= lim)
-        };
-        debug_assert!(
-            xs[x_end..full_end]
-                .iter()
-                .all(|e| !(passes_y(e) && kept(e)))
-        );
-        for_each_passing(&xs[x_begin..x_end], passes_y, |e| {
-            if kept(e) {
-                out.push(e.unit);
-            }
-        });
+        c.area_late(rect, x, y, w, h, out);
     }
 
     /// Spec 4.3, `query_units_for_movement_delta`: every edge of another unit inside the range
@@ -233,6 +675,7 @@ impl Finder {
 
     /// The first entry of [`Self::movement_sweep`]'s list that `accept` takes, without building
     /// the list: `accept` sees the same entries in the same order, up to the one it takes.
+    #[inline]
     pub fn sweep_find(
         &self,
         mover: Slot,
@@ -240,68 +683,66 @@ impl Finder {
         dy: i32,
         mut accept: impl FnMut(Slot) -> bool,
     ) -> Option<Slot> {
-        let p = self.pos[mover.index()];
-        if p[0] == NOT_IN {
-            return None;
+        match &self.storage {
+            Storage::Narrow(c) => c.sweep_find_narrow(mover, dx, dy, accept),
+            Storage::Wide(c) => Self::sweep_find_wide(c, mover, dx, dy, &mut accept),
         }
-        let delta = [dx, dy];
-        for axis in [X, Y] {
-            let a = &self.axes[axis];
-            let (low, high) = (a[p[axis * 2] as usize], a[p[axis * 2 + 1] as usize]);
-            // The other-axis range of the mover's box, swept along that axis by its delta.
-            let d_across = delta[1 - axis];
-            let (o_lo, o_hi) = (h(low.across[0] + d_across), h(low.across[1] + d_across));
-            let mut take = |e: &Entry| {
-                e.unit != mover
-                    && h(e.across[1]) >= o_lo
-                    && h(e.across[0]) <= o_hi
-                    && accept(e.unit)
-            };
-            let d = delta[axis];
-            if d > 0 {
-                // `lower_bound(R)`: back from the mover's `R` entry over the equal ones.
-                let mut start = p[axis * 2 + 1] as usize;
-                while start > 0 && a[start - 1].coord == high.coord {
-                    start -= 1;
-                }
-                let limit = h(high.coord + d);
-                let mut walk = a[start..].iter().take_while(|e| h(e.coord) <= limit);
-                if let Some(e) = walk.find(|e| take(e)) {
-                    return Some(e.unit);
-                }
-            } else if d < 0 {
-                // `upper_bound(L)`: on from the mover's `L` entry over the equal ones.
-                let mut end = p[axis * 2] as usize + 1;
-                while end < a.len() && a[end].coord == low.coord {
-                    end += 1;
-                }
-                let limit = h(low.coord + d);
-                let mut walk = a[..end].iter().rev().take_while(|e| h(e.coord) >= limit);
-                if let Some(e) = walk.find(|e| take(e)) {
-                    return Some(e.unit);
-                }
-            }
-        }
-        None
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn sweep_find_wide(
+        c: &Core<super::entry::WideEdge, u32>,
+        mover: Slot,
+        dx: i32,
+        dy: i32,
+        accept: &mut dyn FnMut(Slot) -> bool,
+    ) -> Option<Slot> {
+        c.sweep_find(mover, dx, dy, accept)
     }
 }
 
-/// Hand `f` each entry that `test` passes, in order. `test` is evaluated on a chunk of entries
-/// at a time without branching, since the walks it serves keep few of the entries they cross.
-fn for_each_passing(entries: &[Entry], test: impl Fn(&Entry) -> bool, mut f: impl FnMut(&Entry)) {
-    for chunk in entries.chunks(32) {
-        let mut hits = chunk
-            .iter()
-            .enumerate()
-            .fold(0u32, |m, (k, e)| m | u32::from(test(e)) << k);
+/// Hand `f` each entry that `test` passes, in order. `test` is evaluated on 8-entry (one cache
+/// line of [`NarrowEdge`]) chunks with constant shifts and balanced bitwise ORs, avoiding
+/// variable-shift dependencies and stack buffers while keeping `tzcnt` extraction.
+#[inline]
+fn for_each_passing<E>(entries: &[E], test: impl Fn(&E) -> bool, mut f: impl FnMut(&E)) {
+    for_each_passing_while(entries, test, |e| {
+        f(e);
+        true
+    });
+}
+
+/// Like [`for_each_passing`], stopping immediately when `f` returns `false`.
+#[inline]
+fn for_each_passing_while<E>(
+    entries: &[E],
+    test: impl Fn(&E) -> bool,
+    mut f: impl FnMut(&E) -> bool,
+) {
+    let (chunks, rem) = entries.as_chunks::<8>();
+    for chunk in chunks {
+        let lo = (u32::from(test(&chunk[0])) | (u32::from(test(&chunk[1])) << 1))
+            | ((u32::from(test(&chunk[2])) << 2) | (u32::from(test(&chunk[3])) << 3));
+        let hi = ((u32::from(test(&chunk[4])) << 4) | (u32::from(test(&chunk[5])) << 5))
+            | ((u32::from(test(&chunk[6])) << 6) | (u32::from(test(&chunk[7])) << 7));
+        let mut hits = lo | hi;
         while hits != 0 {
-            f(&chunk[hits.trailing_zeros() as usize]);
+            if !f(&chunk[hits.trailing_zeros() as usize]) {
+                return;
+            }
             hits &= hits - 1;
+        }
+    }
+    for e in rem {
+        if test(e) && !f(e) {
+            return;
         }
     }
 }
 
 /// The sweep compares 16-bit values (spec 4.3).
+#[inline(always)]
 fn h(v: i32) -> i16 {
     v as i16
 }

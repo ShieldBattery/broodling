@@ -1,7 +1,8 @@
 //! Adopting arrays verbatim: the way state import (and the oracle witness) builds a [`Finder`]
 //! whose equal-coordinate arrangement is given rather than derived from a history.
 
-use super::{Entry, Finder, FinderBox, NOT_IN, X, Y};
+use super::entry::{Edge, Idx, NarrowEdge};
+use super::{Core, Finder, FinderBox, Storage, X, Y};
 use crate::list::Slot;
 
 /// Why a set of arrays cannot be a finder state.
@@ -61,93 +62,126 @@ impl Finder {
             }
         }
         let mut f = Self::new(unit_capacity, max_width, max_height);
+        if matches!(f.storage, Storage::Narrow(_))
+            && (x.iter().any(|&(_, c)| !NarrowEdge::fits(c))
+                || y.iter().any(|&(_, c)| !NarrowEdge::fits(c)))
+        {
+            f.widen();
+        }
         // Arrays carry no marks: the state is taken to be past the generation window.
         f.close_generation_window();
         // `None` until an edge claims the entry; then whether it is the high edge.
         let mut claimed: [Vec<Option<bool>>; 2] = [vec![None; x.len()], vec![None; y.len()]];
-        for &(unit, ps) in indices {
-            if unit.index() >= unit_capacity || f.pos[unit.index()][0] != NOT_IN {
-                return Err(ImportError::BadUnit(unit));
-            }
-            for (edge, &at) in ps.iter().enumerate() {
-                let (axis, source) = if edge < 2 { (X, x) } else { (Y, y) };
-                let at = at as usize;
-                let Some(&(owner, _)) = source.get(at) else {
-                    return Err(ImportError::IndexOutOfRange {
-                        unit,
-                        edge: edge as u8,
-                    });
-                };
-                if owner != unit {
-                    return Err(ImportError::WrongOwner {
-                        unit,
-                        edge: edge as u8,
-                    });
-                }
-                if claimed[axis][at].replace(edge % 2 == 1).is_some() {
-                    return Err(ImportError::EntryClaimedTwice {
-                        axis: axis as u8,
-                        at,
-                    });
-                }
-                f.pos[unit.index()][edge] = at as u32;
-            }
+        match &mut f.storage {
+            Storage::Narrow(c) => import_into(c, unit_capacity, x, y, indices, &mut claimed)?,
+            Storage::Wide(c) => import_into(c, unit_capacity, x, y, indices, &mut claimed)?,
         }
-        for (axis, source) in [x, y].into_iter().enumerate() {
-            f.axes[axis].extend(
-                source
-                    .iter()
-                    .zip(&claimed[axis])
-                    .map(|(&(unit, coord), c)| Entry {
-                        coord,
-                        unit,
-                        // Every entry is claimed: there are half as many units as entries and
-                        // each claimed two distinct entries per array.
-                        high: c.unwrap_or(false),
-                        across: [0; 2],
-                    }),
-            );
-        }
-        for axis in [X, Y] {
-            f.bands[axis].rebuild(&f.axes[axis]);
-        }
+        let is_narrow = matches!(f.storage, Storage::Narrow(_));
         for &(unit, [l, r, t, b]) in indices {
-            let xs = [x[l as usize].1, x[r as usize].1];
-            let ys = [y[t as usize].1, y[b as usize].1];
-            for at in [l, r] {
-                f.axes[X][at as usize].across = ys;
+            let bx = FinderBox {
+                left: x[l as usize].1,
+                right: x[r as usize].1,
+                top: y[t as usize].1,
+                bottom: y[b as usize].1,
+            };
+            if is_narrow {
+                f.grid.inserted(unit, bx);
             }
-            for at in [t, b] {
-                f.axes[Y][at as usize].across = xs;
-            }
-            f.occupancy.inserted(
-                unit,
-                FinderBox {
-                    left: xs[0],
-                    right: xs[1],
-                    top: ys[0],
-                    bottom: ys[1],
-                },
-            );
+            f.occupancy.inserted(unit, bx);
         }
         Ok(f)
     }
 
     /// The x array in order, as `(unit, coordinate)`.
     pub fn x_entries(&self) -> impl ExactSizeIterator<Item = (Slot, i32)> + '_ {
-        self.axes[X].iter().map(|e| (e.unit, e.coord))
+        (0..self.axis_len(X)).map(move |i| {
+            let (u, c, _) = self.axis_entry(X, i);
+            (u, c)
+        })
     }
 
     /// The y array in order, as `(unit, coordinate)`.
     pub fn y_entries(&self) -> impl ExactSizeIterator<Item = (Slot, i32)> + '_ {
-        self.axes[Y].iter().map(|e| (e.unit, e.coord))
+        (0..self.axis_len(Y)).map(move |i| {
+            let (u, c, _) = self.axis_entry(Y, i);
+            (u, c)
+        })
     }
 
     /// The positions of the unit's `L`, `R`, `T` and `B` entries, or `None` if it is not in the
     /// finder.
     pub fn edge_indices(&self, unit: Slot) -> Option<[u32; 4]> {
-        self.contains(unit).then(|| self.pos[unit.index()])
+        match &self.storage {
+            Storage::Narrow(c) => {
+                let p = c.pos[unit.index()];
+                (p[0] != u16::NOT_IN).then(|| p.map(Idx::as_u32))
+            }
+            Storage::Wide(c) => {
+                let p = c.pos[unit.index()];
+                (p[0] != u32::NOT_IN).then_some(p)
+            }
+        }
     }
+}
+
+fn import_into<E: Edge, I: Idx>(
+    core: &mut Core<E, I>,
+    unit_capacity: usize,
+    x: &[(Slot, i32)],
+    y: &[(Slot, i32)],
+    indices: &[(Slot, [u32; 4])],
+    claimed: &mut [Vec<Option<bool>>; 2],
+) -> Result<(), ImportError> {
+    for &(unit, ps) in indices {
+        if unit.index() >= unit_capacity || core.pos[unit.index()][0] != I::NOT_IN {
+            return Err(ImportError::BadUnit(unit));
+        }
+        for (edge, &at) in ps.iter().enumerate() {
+            let (axis, source) = if edge < 2 { (X, x) } else { (Y, y) };
+            let at = at as usize;
+            let Some(&(owner, _)) = source.get(at) else {
+                return Err(ImportError::IndexOutOfRange {
+                    unit,
+                    edge: edge as u8,
+                });
+            };
+            if owner != unit {
+                return Err(ImportError::WrongOwner {
+                    unit,
+                    edge: edge as u8,
+                });
+            }
+            if claimed[axis][at].replace(edge % 2 == 1).is_some() {
+                return Err(ImportError::EntryClaimedTwice {
+                    axis: axis as u8,
+                    at,
+                });
+            }
+            core.pos[unit.index()][edge] = I::from_usize(at);
+        }
+    }
+    for (axis, source) in [x, y].into_iter().enumerate() {
+        core.axes[axis].extend(
+            source
+                .iter()
+                .zip(&claimed[axis])
+                .map(|(&(unit, coord), c)| E::new(coord, unit, c.unwrap_or(false), [0; 2], 0)),
+        );
+    }
+    for axis in [X, Y] {
+        core.bands[axis].rebuild(&core.axes[axis]);
+    }
+    for &(_, [l, r, t, b]) in indices {
+        let xs = [x[l as usize].1, x[r as usize].1];
+        let ys = [y[t as usize].1, y[b as usize].1];
+        for at in [l, r] {
+            core.axes[X][at as usize].set_across(ys);
+        }
+        for at in [t, b] {
+            core.axes[Y][at as usize].set_across(xs);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

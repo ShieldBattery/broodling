@@ -113,11 +113,13 @@ impl Game {
     /// [`FOREIGN_SPRITE`] standing for player 11, which only makes acquisition look more often.
     pub(crate) fn refresh_finder_key(&mut self, c: Slot) {
         let k = self.finder_key(c);
-        self.finder.set_key(c, k);
+        let flying = self.units[c].status_flags & status::FLYING != 0;
+        self.finder.set_key_with_domain(c, k, flying);
     }
 
     /// Every unit in the finder is counted under its [`Self::finder_key`], or under
-    /// [`FOREIGN_SPRITE`] for one of player 11 whose foreign sprite has gone.
+    /// [`FOREIGN_SPRITE`] for one of player 11 whose foreign sprite has gone, and under its
+    /// current `FLYING` domain.
     #[cfg(debug_assertions)]
     pub(crate) fn assert_finder_keys(&self) {
         for (u, k) in self.finder.keys() {
@@ -125,6 +127,12 @@ impl Game {
             assert!(
                 k == want || (k == FOREIGN_SPRITE && want == 11),
                 "unit {u:?} keyed {k}, should be {want}"
+            );
+            let want_flying = self.units[u].status_flags & status::FLYING != 0;
+            assert_eq!(
+                self.finder.key_flying(u),
+                want_flying,
+                "unit {u:?} domain mismatch in finder"
             );
         }
     }
