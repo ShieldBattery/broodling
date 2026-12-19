@@ -1,6 +1,8 @@
 //! Synthetic-map tests of creep growth and placement. The real-game witness is in
 //! `broodling-oracle`.
 
+mod recession;
+
 use super::*;
 use crate::terrain::{MapTiles, Terrain};
 use broodling_tiles::minitile::WALKABLE as W;
