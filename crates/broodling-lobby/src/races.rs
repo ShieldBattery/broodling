@@ -113,6 +113,110 @@ impl Bag {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::{prelude::prop, proptest};
+
+    // A list-based reading of the race rules, including the draws interleaved with empty slots.
+    fn model(seed: u32, slots: &[Slot; SLOTS]) -> ([Race; SLOTS], Rng) {
+        let mut rng = Rng::new(seed);
+        let total = slots
+            .iter()
+            .filter(|s| s.occupant != Occupant::Empty && s.race == RaceChoice::Random)
+            .count();
+        let mut available = vec![0, 1, 2];
+        let mut picks = Vec::new();
+        let mut result = [Race::Zerg; SLOTS];
+        for i in (0..SLOTS).rev() {
+            let s = &slots[i];
+            result[i] = match s.race {
+                RaceChoice::Zerg => Race::Zerg,
+                RaceChoice::Terran => Race::Terran,
+                RaceChoice::Protoss => Race::Protoss,
+                RaceChoice::Random if s.occupant == Occupant::Empty => {
+                    Race::from_id(rng.below_or_eq(2))
+                }
+                RaceChoice::Random => {
+                    let n = picks.len();
+                    let value = if available.len() == 1 {
+                        let last = available[0];
+                        available = vec![0, 1, 2];
+                        if (n == 2 && total == 3) || (n == 5 && total == 6) {
+                            rng.below_or_eq(2)
+                        } else {
+                            last
+                        }
+                    } else {
+                        let index = rng.below_or_eq(available.len() as u32 - 1) as usize;
+                        let mut value = available[index];
+                        if n == 1 && total == 2 && rng.below_or_eq(7) == 4 {
+                            value = rng.below_or_eq(2);
+                        }
+                        available.retain(|&race| race != value);
+                        value
+                    };
+                    picks.push(value);
+                    Race::Zerg
+                }
+            };
+        }
+        if total > 0 {
+            for _ in 0..16 {
+                let a = rng.below_or_eq(total as u32 - 1) as usize;
+                let b = rng.below_or_eq(total as u32 - 1) as usize;
+                picks.swap(a, b);
+            }
+        }
+        let recipients = (0..SLOTS).rev().filter(|&i| {
+            slots[i].occupant != Occupant::Empty && slots[i].race == RaceChoice::Random
+        });
+        for (i, race) in recipients.zip(picks) {
+            result[i] = Race::from_id(race);
+        }
+        (result, rng)
+    }
+
+    fn check(seed: u32, slots: &[Slot; SLOTS]) {
+        let (expected, mut model_rng) = model(seed, slots);
+        let mut rng = Rng::new(seed);
+        assert_eq!(
+            resolve(&mut rng, slots),
+            expected,
+            "seed={seed}, slots={slots:?}"
+        );
+        assert_eq!(rng.draws(), model_rng.draws());
+        assert_eq!(rng.below_or_eq(32767), model_rng.below_or_eq(32767));
+    }
+
+    proptest! {
+        #[test]
+        fn mixed_slots_match_race_model(seed: u32, choices in prop::array::uniform8(0u8..12)) {
+            let mut slots = [Slot::EMPTY; SLOTS];
+            for (slot, choice) in slots.iter_mut().zip(choices) {
+                slot.occupant = match choice / 4 {
+                    0 => Occupant::Empty, 1 => Occupant::Human, _ => Occupant::Computer,
+                };
+                slot.race = match choice % 4 {
+                    0 => RaceChoice::Random, 1 => RaceChoice::Zerg,
+                    2 => RaceChoice::Terran, _ => RaceChoice::Protoss,
+                };
+            }
+            check(seed, &slots);
+        }
+    }
+
+    #[test]
+    fn every_random_player_mask_matches_race_model() {
+        for mask in 0u16..256 {
+            let mut slots = [Slot::EMPTY; SLOTS];
+            for (i, slot) in slots.iter_mut().enumerate() {
+                if mask & (1 << i) != 0 {
+                    slot.occupant = Occupant::Human;
+                }
+            }
+            for seed in 0..64 {
+                check(seed, &slots);
+            }
+        }
+    }
 
     fn slots(players: &[(usize, RaceChoice)]) -> [Slot; SLOTS] {
         let mut slots = [Slot::EMPTY; SLOTS];
