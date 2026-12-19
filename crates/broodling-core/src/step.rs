@@ -12,6 +12,8 @@ use crate::unit::status;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod timer_tests;
 
 /// The Disruption Web unit.
 const DISRUPTION_WEB: u16 = 0x69;
