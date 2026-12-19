@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::testkit;
+use proptest::prelude::*;
 
 /// A game with one unit record in slot 0, running Nothing, with no sprite.
 fn game() -> (Game, Slot) {
@@ -13,6 +14,144 @@ fn game() -> (Game, Slot) {
 
 fn queue(g: &Game, s: Slot) -> Vec<u8> {
     g.order_queue(s).map(|o| o.order.0).collect()
+}
+
+// (unit, order, clear, current order bypasses limits).
+type QueueOp = (usize, u8, bool, bool);
+
+fn queue_fixture() -> Game {
+    testkit::game_with(crate::limits::PoolLimits {
+        orders: 20,
+        ..crate::limits::PoolLimits::EXTENDED
+    })
+}
+
+fn highlights(queue: &[QueuedOrder]) -> usize {
+    queue
+        .iter()
+        .filter(|o| orders::HIGHLIGHT[o.order.index()] != 0xffff)
+        .count()
+}
+
+fn check_queue_trace(g: &mut Game, trace: &[QueueOp]) {
+    for i in 0..4 {
+        g.clear_order_queue(Slot::new(i));
+    }
+    assert_eq!(g.orders_used(), 0);
+    let mut model: [Vec<QueuedOrder>; 4] = std::array::from_fn(|_| Vec::new());
+    for (step, &(unit, order, clear, bypass)) in trace.iter().enumerate() {
+        let s = Slot::new(unit);
+        g.units[s].order = if bypass {
+            id::RESET_HARVEST_COLLISION
+        } else {
+            id::NOTHING
+        };
+        // A repeated id replaces the old target. Give each issuance a distinct position.
+        let target = Target {
+            pos: Point::new(step as i16, 100),
+            unit: if step % 2 == 0 {
+                Slot::new((unit + 1) % 4)
+            } else {
+                Slot::NONE
+            },
+        };
+        let order = OrderId(order);
+        let keep = model[unit].iter().rposition(|o| {
+            o.order != order && (!clear || orders::INTERRUPTIBLE[o.order.index()] == 0)
+        });
+        model[unit].truncate(keep.map_or(0, |i| i + 1));
+        let used: usize = model.iter().map(Vec::len).sum();
+        if (bypass || (used < 18 && highlights(&model[unit]) < 8)) && used < 20 {
+            model[unit].push(QueuedOrder {
+                order,
+                target,
+                fow: NO_FOW,
+            });
+        }
+        g.prepare_issue_order(s, order, target, NO_FOW, clear);
+        for (i, expected) in model.iter().enumerate() {
+            let slot = Slot::new(i);
+            assert_eq!(
+                g.order_queue(slot).collect::<Vec<_>>(),
+                *expected,
+                "step {step}"
+            );
+            assert_eq!(
+                g.units[slot].order_queue_count as usize,
+                highlights(expected)
+            );
+            assert_eq!(
+                g.units.queued_unit_targets[i] as usize,
+                expected.iter().filter(|o| o.target.unit.is_some()).count()
+            );
+        }
+        assert_eq!(
+            g.orders_used() as usize,
+            model.iter().map(Vec::len).sum::<usize>(),
+            "trace: {trace:?}"
+        );
+    }
+}
+
+#[test]
+fn queue_issue_traces_match_vec_model() {
+    let fixture = std::cell::RefCell::new(queue_fixture());
+    // Cloak activates orders; the construction reset special case requires current Build,
+    // while these traces use Nothing or harvester reset as the current order.
+    let choices: Vec<u8> = (1..orders::COUNT)
+        .filter(|&i| i != id::CLOAK.index())
+        .map(|i| i as u8)
+        .collect();
+    let operation = (
+        0usize..4,
+        prop::sample::select(choices),
+        any::<bool>(),
+        any::<bool>(),
+    );
+    proptest!(|(trace in prop::collection::vec(operation, 1..150))| {
+        check_queue_trace(&mut fixture.borrow_mut(), &trace);
+    });
+}
+
+#[test]
+fn queue_issue_short_exhaustive_and_saturation() {
+    let mut g = queue_fixture();
+    let hard = order_with_interruptible(0, &[id::CLOAK.0]).0;
+    let soft = order_with_interruptible(1, &[id::CLOAK.0]).0;
+    let alphabet = [
+        (0, hard, false, false),
+        (0, soft, false, false),
+        (0, hard, true, false),
+        (0, soft, true, false),
+        (1, soft, false, true),
+    ];
+    for mut value in 0..alphabet.len().pow(4) {
+        let trace: [_; 4] = std::array::from_fn(|_| {
+            let op = alphabet[value % alphabet.len()];
+            value /= alphabet.len();
+            op
+        });
+        check_queue_trace(&mut g, &trace);
+    }
+    let lit: Vec<_> = (1..orders::COUNT)
+        .filter(|&i| i != id::CLOAK.index() && orders::HIGHLIGHT[i] != 0xffff)
+        .take(2)
+        .map(|i| i as u8)
+        .collect();
+    assert_eq!(lit.len(), 2);
+    let mut trace: Vec<QueueOp> = (0..9).map(|i| (0, lit[i % 2], false, false)).collect();
+    check_queue_trace(&mut g, &trace);
+    assert_eq!(g.units[Slot::new(0)].order_queue_count, 8);
+    trace = (0..20).map(|i| (i / 5, lit[i % 2], false, false)).collect();
+    check_queue_trace(&mut g, &trace);
+    assert_eq!(g.orders_used(), 18);
+    trace.extend([
+        (3, lit[1], false, true),
+        (3, lit[0], false, true),
+        (3, lit[1], false, true),
+    ]);
+    check_queue_trace(&mut g, &trace);
+    assert_eq!(g.orders_used(), 20);
 }
 
 /// An order id whose rules `interruptible` column is `value`, other than `not`.
