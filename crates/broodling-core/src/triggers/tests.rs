@@ -2,6 +2,7 @@ use super::program::{Action, Condition, TriggerBody, TriggerCopy};
 use super::trigger_flags as f;
 use crate::setup::player_kind;
 use crate::testkit;
+use proptest::prelude::*;
 use std::sync::Arc;
 
 fn melee() -> crate::Game {
@@ -217,6 +218,76 @@ fn a_wait_ends_and_forces_the_next_run() {
         (t.flags, t.current_action, t.started),
         (f::RUNNING | f::DISABLED, 64, 0)
     );
+}
+
+const WAIT_FRAME_DELAYS: [u32; 7] = [167, 111, 83, 67, 56, 48, 42];
+
+fn check_wait_time(g: &mut crate::Game, duration: u32, frame_ms: u32, preserved: bool) {
+    let t = &mut g.triggers;
+    Arc::get_mut(&mut t.program).unwrap()[0].actions[0].time = duration;
+    t.lists[0][0] = TriggerCopy::of(&t.program, 0);
+    t.lists[0][0].flags = if preserved { f::PRESERVE } else { 0 };
+    t.execution_timer = 1;
+    t.tick_timer = 15;
+    t.leaderboard_timer = 15;
+    t.elapsed_seconds = 0;
+    t.wait_active = [false; 8];
+    t.wait_timers = [0; 8];
+    t.switches = [0; 8];
+    t.frame_ms = frame_ms;
+    run(g);
+    assert!(g.triggers.wait_active[0]);
+    assert_eq!(g.triggers.wait_timers[0], duration);
+
+    // Time starts accruing on the frame after the action started the wait.
+    let frames = duration.div_ceil(frame_ms).max(1);
+    for elapsed_frames in 1..=frames {
+        g.step_triggers();
+        let remaining = duration.saturating_sub(elapsed_frames * frame_ms);
+        assert_eq!(g.triggers.wait_timers[0], remaining);
+        assert_eq!(g.triggers.wait_active[0], elapsed_frames < frames);
+        assert_eq!(g.triggers.switches[1] & (1 << 5), 0);
+    }
+    assert_eq!(g.triggers.execution_timer, 0);
+    g.step_triggers();
+    assert_eq!(g.triggers.switches[1] & (1 << 5), 1 << 5);
+    let copy = g.triggers.lists[0][0];
+    if preserved {
+        assert_eq!(
+            (copy.flags, copy.current_action, copy.started),
+            (f::PRESERVE, 0, 0)
+        );
+        run(g);
+        assert!(g.triggers.wait_active[0]);
+        assert_eq!(g.triggers.wait_timers[0], duration);
+    } else {
+        assert_eq!(
+            (copy.flags, copy.current_action, copy.started),
+            (f::RUNNING | f::DISABLED, 64, 0)
+        );
+    }
+}
+
+#[test]
+fn wait_time_model_resumes_and_rearms() {
+    let set = Action {
+        param: 37,
+        modifier: 4,
+        ..action(13)
+    };
+    let game = std::cell::RefCell::new(map_game(&[action(4), set]));
+    for frame_ms in WAIT_FRAME_DELAYS {
+        for duration in [0, frame_ms - 1, frame_ms, frame_ms + 1, 2 * frame_ms] {
+            for preserved in [false, true] {
+                check_wait_time(&mut game.borrow_mut(), duration, frame_ms, preserved);
+            }
+        }
+    }
+    proptest!(|(duration in 0u32..4000,
+               frame_ms in prop::sample::select(&WAIT_FRAME_DELAYS),
+               preserved in any::<bool>())| {
+        check_wait_time(&mut game.borrow_mut(), duration, frame_ms, preserved);
+    });
 }
 
 #[test]
