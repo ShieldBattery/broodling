@@ -5,6 +5,8 @@ use super::*;
 use crate::limits::PoolLimits;
 use crate::setup::{Dispatch, GameTemplate, LogicVersion, MapSetup, PlayerSetup, race};
 
+mod recording;
+
 /// `n` human players with storm ids 0 to n - 1 on an empty 64 by 64 map.
 fn setup(n: usize) -> GameSetup {
     let mut players = [PlayerSetup::default(); 12];
