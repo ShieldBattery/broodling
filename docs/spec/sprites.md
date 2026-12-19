@@ -686,10 +686,9 @@ client's fog sprites could be holding.
   - Each such creation or landing is a possible fog sprite holding its sprite's mark. The count
     rises with the mark while the building stays landed and freezes once it lifts or dies, since a
     frozen copy keeps what it had.
-  - The possible fog sprites are kept as counts by mark. The reserve is the images of as many of
-    the largest as the fog pool has records, read off from the top.
-  - The top sum is recomputed only when a count changes, at a landing or at a rise of a mark,
-    which each sprite has a handful of times at most.
+  - The engine keeps as many of the largest marks as the fog pool has records. Their sum is the
+    image reserve. Marks never fall, so a new or rising mark can displace only its old value or
+    the smallest mark kept. Each mark can count up to the entire image pool.
   - Per image linked or ended there is one counter and one compare.
 - **What a building's sprite holds**, sampled every 500 frames over the corpus:
   - mineral fields always 2, a geyser at most 5;
@@ -697,10 +696,10 @@ client's fog sprites could be holding.
   - Protoss buildings the most: a Gateway or Photon Cannon 9, a Pylon 12.
   - Of 7.6 million samples, 88% held 2 and 11% held 3. Only 31 held more than 6.
   - So the flat 8 per building first used was unsafe for Pylons, and loose for everything else.
-- **The mark.** The creation that would cross the reserve raises it: the first sprite or image
-  creation that leaves fewer free slots than the reserve. From there the outcome is the viewer's,
-  and the engine says so by reporting `PoolExhausted`, so it never claims a unit the game may not
-  have. The cost is one compare per creation.
+- **When to report exhaustion.** The engine reports `PoolExhausted` on the first sprite or image
+  creation that leaves fewer free slots than the reserve in effect just before that creation.
+  A viewer's existing fog copies could already occupy those slots. Linking the new image can
+  raise the reserve for subsequent creations. The cost is one compare per creation.
 - **Over the corpus**, this bound marks no replay. The 5 legacy-limit replays the flat 8 marked
   leave the zone: #40, the closest, peaks at 2662 images, and its 500 largest possible fog sprites
   hold 2146.

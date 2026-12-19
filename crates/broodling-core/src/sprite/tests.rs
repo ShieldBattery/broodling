@@ -285,6 +285,34 @@ fn the_fog_reserve_is_zero_under_the_client_only_sprite_pool() {
 }
 
 #[test]
+fn a_fog_copy_can_reserve_more_than_255_images() {
+    let mut g = game_with(PoolLimits {
+        images: 512,
+        ..PoolLimits::EXTENDED
+    });
+    let depot = g
+        .create_unit(broodling_rules::UnitId(0x6d), 320, 320, 11)
+        .unwrap();
+    let sprite = g.unit(depot).flingy.sprite.get().unwrap();
+    let add = |g: &mut crate::game::Game| {
+        g.add_image_relative(sprite, ImageId(248), (0, 0), Placement::AfterMain, 0)
+            .unwrap();
+    };
+    for _ in g.sprite_images(sprite).count()..256 {
+        add(&mut g);
+    }
+    assert_eq!(g.sprite_images(sprite).count(), 256);
+    assert_eq!(g.inexact(), None);
+    assert_eq!(g.fog_reserve(), (1, 256));
+    // The next allocation leaves only 255 slots for the copy.
+    add(&mut g);
+    assert_eq!(
+        g.inexact().unwrap().reason,
+        Inexact::PoolExhausted(Pool::Images)
+    );
+}
+
+#[test]
 fn sprite_pool_exhaustion_is_reported() {
     let mut g = game_with(PoolLimits {
         sprites: 0,

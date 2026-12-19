@@ -14,29 +14,26 @@
 //!   (bars and selection circles aside, which the engine does not hold). Each sprite keeps the
 //!   most images it has held since it was created (its mark). A possible fog sprite counts its
 //!   sprite's mark, rising with it while the building stays landed and frozen once it lifts or
-//!   dies, since a frozen copy keeps what it had. They are kept as a histogram of counts by mark.
+//!   dies, since a frozen copy keeps what it had.
 //! - **The reserve** is as many sprites as the fog pool has records (or fewer possible ones), and
 //!   the images of that many of the largest marks.
 //!
 //! Per creation the test is one compare; per image linked or ended, one counter and one compare.
-//! The histogram's top sum is recomputed only when it changes, at a landing or a rise of a mark,
-//! which each sprite has at most a handful of times. Every array is sized once.
+//! Only a landing or a rise of a mark can change the sum. Every array is sized once.
 
 /// The slots held in reserve for fog sprites.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FogReserve {
-    /// The fog pool's size.
-    limit: u32,
-    /// Possible fog sprites by the images they could hold.
-    by_mark: Box<[u32; 256]>,
-    /// Possible fog sprites in all.
-    possible: u32,
-    /// The images of the `limit` largest, kept current with `by_mark`.
+    /// One mark per fog pool record, largest first, padded with zeros.
+    largest: Box<[u16]>,
+    /// Possible fog sprites, capped by the pool size.
+    sprites: u32,
+    /// The sum of `largest`.
     images: u32,
-    /// Per sprite slot: images now in its list.
-    count: Box<[u8]>,
+    /// Per sprite slot: images now in its list. The whole image pool fits in u16.
+    count: Box<[u16]>,
     /// Per sprite slot: the most images it has held since it was created.
-    mark: Box<[u8]>,
+    mark: Box<[u16]>,
     /// Per sprite slot: its unit is landed, so its possible fog sprite rises with its mark.
     landed: Box<[bool]>,
 }
@@ -52,9 +49,8 @@ impl FogReserve {
     pub fn new(limit: u32, sprites: u32) -> Self {
         let n = sprites as usize;
         Self {
-            limit,
-            by_mark: Box::new([0; 256]),
-            possible: 0,
+            largest: vec![0; limit as usize].into_boxed_slice(),
+            sprites: 0,
             images: 0,
             count: vec![0; n].into_boxed_slice(),
             mark: vec![0; n].into_boxed_slice(),
@@ -62,18 +58,21 @@ impl FogReserve {
         }
     }
 
-    /// The images of the `limit` largest possible fog sprites.
-    fn top_images(&self) -> u32 {
-        let (mut left, mut sum) = (self.limit, 0);
-        for m in (1..256).rev() {
-            if left == 0 {
-                break;
-            }
-            let take = self.by_mark[m].min(left);
-            sum += take * m as u32;
-            left -= take;
+    /// Marks never fall. A rise replaces the old mark if it was among the largest,
+    /// otherwise it can only displace the smallest one kept. Ties are interchangeable.
+    fn raise(&mut self, old: u16, new: u16) {
+        let Some(&smallest) = self.largest.last() else {
+            return;
+        };
+        if new <= smallest {
+            return;
         }
-        sum
+        let displaced = old.max(smallest);
+        let remove = self.largest.partition_point(|&m| m > displaced);
+        let insert = self.largest[..remove].partition_point(|&m| m >= new);
+        self.largest.copy_within(insert..remove, insert + 1);
+        self.largest[insert] = new;
+        self.images += u32::from(new - displaced);
     }
 
     /// A sprite was created: no images yet and no mark.
@@ -91,9 +90,7 @@ impl FogReserve {
         if c > old {
             self.mark[sprite] = c;
             if self.landed[sprite] {
-                self.by_mark[usize::from(old)] -= 1;
-                self.by_mark[usize::from(c)] += 1;
-                self.images = self.top_images();
+                self.raise(old, c);
             }
         }
     }
@@ -106,13 +103,12 @@ impl FogReserve {
     /// A unit was created as, or landed as, a landed building, trap or door with `sprite`: one
     /// more fog sprite it could leave, with as many images as the sprite's mark.
     pub fn landed(&mut self, sprite: Option<usize>) {
-        self.possible += 1;
+        self.sprites = (self.sprites + 1).min(self.largest.len() as u32);
         let m = sprite.map_or(0, |s| {
             self.landed[s] = true;
             self.mark[s]
         });
-        self.by_mark[usize::from(m)] += 1;
-        self.images = self.top_images();
+        self.raise(0, m);
     }
 
     /// `sprite`'s unit lifted off: its possible fog sprite keeps the mark it has.
@@ -122,7 +118,7 @@ impl FogReserve {
 
     /// Sprite slots a viewer's fog sprites could hold.
     pub fn sprites(&self) -> u32 {
-        self.possible.min(self.limit)
+        self.sprites
     }
 
     /// Image slots a viewer's fog sprites could hold.
@@ -133,15 +129,17 @@ impl FogReserve {
 
 impl crate::recopy::Recopy for FogReserve {
     fn recopy(&mut self, src: &Self) {
-        self.limit = src.limit;
-        self.by_mark.clone_from(&src.by_mark);
-        self.possible = src.possible;
+        self.largest.recopy(&src.largest);
+        self.sprites = src.sprites;
         self.images = src.images;
         self.count.recopy(&src.count);
         self.mark.recopy(&src.mark);
         self.landed.recopy(&src.landed);
     }
 }
+
+#[cfg(test)]
+mod model;
 
 #[cfg(test)]
 mod tests {
