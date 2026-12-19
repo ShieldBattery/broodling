@@ -199,3 +199,195 @@ fn a_right_click_leaves_another_players_rally_alone_from_logic_version_9() {
         assert_eq!(sel(&g, 0), vec![theirs, scv], "{version}");
     }
 }
+
+mod model_traces {
+    use super::*;
+    use Kind::*;
+    use proptest::{collection, prelude::*, sample};
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Kind {
+        Select,
+        Extend,
+        Remove,
+        Assign,
+        Add,
+        Recall,
+    }
+    const KINDS: [Kind; 6] = [Select, Extend, Remove, Assign, Add, Recall];
+
+    #[derive(Clone, Debug)]
+    struct Op {
+        kind: Kind,
+        group: u8,
+        tags: Vec<u8>,
+        stamp: u16,
+    }
+
+    // Player 0 has 14 visible SCVs. Tags 14 and 15 are stale and null.
+    // Include player 1's group 0 for an Add spilling out of the last history group.
+    #[derive(Default)]
+    struct Model {
+        selection: Vec<usize>,
+        groups: [Vec<usize>; 19],
+        stamps: [u16; 8],
+    }
+
+    impl Model {
+        fn snapshot(&mut self, stamp: u16) {
+            let slot = (0..8).rev().min_by_key(|&i| self.stamps[i]).unwrap();
+            self.groups[10 + slot] = self.selection.clone();
+            self.stamps[slot] = stamp;
+        }
+
+        fn step(&mut self, op: &Op) {
+            let items: Vec<usize> = op.tags.iter().map(|&x| usize::from(x)).collect();
+            match op.kind {
+                Select | Extend if items.len() <= 12 => {
+                    if op.kind == Extend && self.selection.len() + items.len() > 12 {
+                        return;
+                    }
+                    if op.kind == Select {
+                        self.selection.clear();
+                    }
+                    for x in items {
+                        if x < 14 && !self.selection.contains(&x) {
+                            self.selection.push(x);
+                        }
+                    }
+                    if self.selection.len() > 1 {
+                        self.snapshot(op.stamp);
+                    }
+                }
+                Remove if items.len() <= 12 => {
+                    self.selection.retain(|x| !items.contains(x));
+                    if items.iter().any(|&x| x < 14) && self.selection.len() > 1 {
+                        self.snapshot(op.stamp);
+                    }
+                }
+                Assign => self.groups[usize::from(op.group)] = self.selection.clone(),
+                Add => {
+                    let index = usize::from(op.group);
+                    for &x in &self.selection {
+                        if !self.groups[index].contains(&x) {
+                            if self.groups[index].len() == 12 {
+                                let next = &mut self.groups[index + 1];
+                                next.splice(..next.len().min(1), [x]);
+                                break;
+                            }
+                            self.groups[index].push(x);
+                            if self.groups[index].len() == 12 {
+                                break;
+                            }
+                        }
+                    }
+                }
+                Recall => {
+                    let group = usize::from(op.group);
+                    if self.groups[group].is_empty() {
+                        return;
+                    }
+                    self.selection.clear();
+                    for &x in &self.groups[group] {
+                        if !self.selection.contains(&x) {
+                            self.selection.push(x);
+                        }
+                    }
+                    if group >= 10 {
+                        self.stamps[group - 10] = op.stamp;
+                    } else {
+                        self.snapshot(op.stamp);
+                    }
+                }
+                Select | Extend | Remove => {}
+            }
+        }
+    }
+
+    fn run(g: &mut Game, slots: &[Slot], tags: &[u32], ops: &[Op]) {
+        g.selections = Selections::default();
+        let mut model = Model::default();
+        for op in ops {
+            let input: Vec<u32> = op
+                .tags
+                .iter()
+                .map(|&x| {
+                    tags.get(usize::from(x)).copied().unwrap_or_else(|| {
+                        if x == 14 {
+                            tags[0] + (1 << crate::command::tag_shift(g.units.pool.capacity()))
+                        } else {
+                            0
+                        }
+                    })
+                })
+                .collect();
+            match op.kind {
+                Select => g.command_select(0, &input, op.stamp),
+                Extend => g.command_select_add(0, &input, op.stamp),
+                Remove => g.command_select_remove(0, &input, op.stamp),
+                Assign => g.command_hotkey(0, 0, op.group, op.stamp),
+                Recall => g.command_hotkey(0, 1, op.group, op.stamp),
+                Add => g.command_hotkey(0, 2, op.group, op.stamp),
+            }
+            model.step(op);
+            let expected: Vec<Slot> = model.selection.iter().map(|&i| slots[i]).collect();
+            assert_eq!(sel(g, 0), expected, "{op:?}");
+            assert_eq!(g.selections.stamps[0], model.stamps, "{op:?}");
+            for (i, group) in model.groups.iter().enumerate() {
+                let actual: Vec<u32> = g.selections.groups[i]
+                    .iter()
+                    .copied()
+                    .take_while(|&t| t != 0)
+                    .collect();
+                let expected: Vec<u32> = group.iter().map(|&j| tags[j]).collect();
+                assert_eq!(actual, expected, "group {i}, {op:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn selection_history_refines_vector_model() {
+        let mut g = testkit::game();
+        let (slots, tags): (Vec<_>, Vec<_>) =
+            (0..14).map(|i| unit(&mut g, SCV, 0, 100 + i * 50)).unzip();
+        let alphabet: Vec<Op> = KINDS
+            .into_iter()
+            .flat_map(|kind| {
+                (0..3).map(move |v| Op {
+                    kind,
+                    group: v,
+                    tags: vec![v, (v + 1) % 3],
+                    stamp: 1,
+                })
+            })
+            .collect();
+        for a in &alphabet {
+            for b in &alphabet {
+                for c in &alphabet {
+                    run(&mut g, &slots, &tags, &[a.clone(), b.clone(), c.clone()]);
+                }
+            }
+        }
+        let g = std::cell::RefCell::new(g);
+        let op = (
+            sample::select(&KINDS),
+            0u8..18,
+            collection::vec(0u8..16, 0..14),
+            any::<u16>(),
+        )
+            .prop_map(|(kind, group, tags, stamp)| Op {
+                kind,
+                group,
+                tags,
+                stamp,
+            });
+        let strategy = collection::vec(op, 1..50);
+        let mut runner = proptest::test_runner::TestRunner::default();
+        runner
+            .run(&strategy, |ops| {
+                run(&mut g.borrow_mut(), &slots, &tags, &ops);
+                Ok(())
+            })
+            .unwrap();
+    }
+}
