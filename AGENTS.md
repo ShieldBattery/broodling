@@ -56,8 +56,9 @@ into observable state, and each such leak is written down in the owning subsyste
 - Clippy clean. No `#[allow]` without a comment saying why.
 - The workspace forbids `unsafe`, and the simulation has none. A crate that needs it says why in
   its manifest, keeps the use isolated and documents its safety argument: today the counting
-  allocator in `broodling-cli` and the code `wasm-bindgen` generates in `broodling-wasm`. Unsafe
-  for speed also needs a measurement that justifies it.
+  allocator in `broodling-cli`, the OS IPC transport (Win32/POSIX) and `GameData` heap allocator in
+  `broodling-bwapi`, and the code `wasm-bindgen` generates in `broodling-wasm`. Unsafe for speed
+  also needs a measurement that justifies it.
 - Source files stay at or under 800 lines. Generated tables are the expected exception.
 - Factor for compile times: small crates with narrow dependencies, generated data in a crate of
   its own so it compiles once, and nothing heavy in the crates that change most often.

@@ -101,6 +101,21 @@ impl Game {
         }
     }
 
+    /// Departs a human player from a non-`LiveGame`, non-shared-control match: clears its
+    /// selection, marks its trigger result (`1` for [`DROPPED`], `2` otherwise), runs the
+    /// defeated-player elimination pass, and schedules immediate trigger evaluation so victory
+    /// resolves on the next step.
+    pub fn depart_player(&mut self, player: u8, reason: u32) {
+        debug_assert!(!self.play.shared_control());
+        let p = usize::from(player);
+        if p >= 8 {
+            return;
+        }
+        self.triggers.execution_timer = 1;
+        self.mark_trigger_player_departed(player, reason);
+        self.selections.units[p] = [Slot::NONE; crate::select::SELECTION_SIZE];
+    }
+
     /// Leave Game (0x57) in a replay: `handle_game_player_departure(-1, command_user, reason)`,
     /// replay side.
     ///

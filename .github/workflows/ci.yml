@@ -56,13 +56,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Clippy on Windows covers Windows-only transport code that the Linux lint job skips.
+      - if: matrix.os == 'windows-latest'
+        run: cargo clippy -p broodling-bwapi --all-targets -- -D warnings
       # The first 2000 frames of each game, with debug assertions and overflow checks.
       - run: cargo test --workspace
       # Every game to its end.
       - run: cargo test --workspace --release
+
+  bwapi-macos:
+    name: BWAPI transport (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo clippy -p broodling-bwapi --all-targets -- -D warnings
+      - run: cargo test -p broodling-bwapi
 
   web:
     name: WebAssembly and the map report

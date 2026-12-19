@@ -79,6 +79,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "broodling-bwapi"
+version = "0.1.0"
+dependencies = [
+ "broodling-core",
+ "broodling-load",
+ "broodling-lobby",
+ "broodling-rules",
+ "broodling-scenario",
+ "broodling-tiles",
+ "broodmap",
+ "broodrep",
+ "libc",
+]
+
+[[package]]
 name = "broodling-cli"
 version = "0.1.0"
 dependencies = [

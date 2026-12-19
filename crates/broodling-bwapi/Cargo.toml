@@ -1,0 +1,36 @@
+[package]
+name = "broodling-bwapi"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "BWAPI 4.4 external-client server and multi-bot match runner over broodling"
+
+# The workspace forbids unsafe code, which no inner `allow` can lift. BWAPI 4.4 external clients
+# connect over OS shared memory and pipes/sockets (Win32 file mappings + named pipes on Windows;
+# POSIX `mmap` + `AF_UNIX` sockets on Unix), and the 33 MiB `GameData` wire struct requires heap
+# zero-allocation to avoid overflowing the stack. This crate denies unsafe code and allows it only
+# inside `src/transport/`, where every FFI call and allocation carries its safety argument. The
+# rest matches the workspace.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+broodling-load = { path = "../broodling-load" }
+broodling-lobby = { path = "../broodling-lobby" }
+broodling-rules = { path = "../broodling-rules" }
+broodling-scenario = { path = "../broodling-scenario" }
+broodling-tiles = { path = "../broodling-tiles" }
+broodmap = { workspace = true }
+broodrep = { workspace = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[[bin]]
+name = "broodling-bwapi"
+path = "src/main.rs"

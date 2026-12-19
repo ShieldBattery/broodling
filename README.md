@@ -28,6 +28,7 @@ Where to read next:
 | `crates/broodling-cli` | Plays replays headless: the `broodling` tool (timing, the corpus soak, state digests of a corpus, of the scenarios and of the checked-in games, ShieldBattery's fixes, anonymizing a replay) and the checks over those games: their digests, no allocation, determinism and the live driver. |
 | `crates/broodling-scenario` | Writes scenario replays from the descriptions in `scenarios/`, and generates random ones (`docs/scenarios.md`). Also writes a replay again without its players' names, chat and ids (`testdata/README.md`). |
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
+| `crates/broodling-bwapi` | BWAPI 4.4 external-client server and multi-bot match runner (`docs/bwapi.md`). |
 | `crates/broodling-wasm` | The survey's measurements as WebAssembly, for a browser. |
 | `web/` | The map report page: a map dropped into a browser is measured there, through `broodling-wasm` (`web/README.md`). |
 | `xtask` | Generators for the baked data. |

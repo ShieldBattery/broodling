@@ -53,12 +53,12 @@ What follows for the core:
 - Queries read state at any frame without disturbing it. Per-player vision is a first-class
   query: which tiles and which units a given player can see at a given frame.
 
-What the bot layer adds, outside the core:
+What the bot layer adds, outside the core (`crates/broodling-bwapi`, `docs/bwapi.md`):
 
 - A BWAPI-shaped view computed from core state, including fog filtering and unit events.
 - Command encoding into the native command stream.
-- Desync hashes that match real clients: ShieldBattery's `StateHash` in rollback sessions, SC:R's
-  native vision-based checksum in lockstep sessions.
+- Desync hashes (future work) that match real clients: ShieldBattery's `StateHash` in rollback
+  sessions, SC:R's native vision-based checksum in lockstep sessions.
 
 ShieldBattery's `feature/bwapi-compat` branch (a BWAPI 4.4 shared-memory server inside the SC:R
 DLL) shows what such a layer reads. Almost all of it is state the core carries anyway: unit
