@@ -204,3 +204,119 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod model_tests {
+    use super::*;
+    use proptest::prelude::{prop, proptest};
+
+    // An ordered palette model, independent of the implementation's bit sets.
+    fn check(slots: [Slot; SLOTS], tileset: u8, seed: u32) {
+        let mut pool: Vec<u8> = (0..22).collect();
+        let mut colors = [None; SLOTS];
+        for (i, slot) in slots.iter().enumerate() {
+            let (c, remove) = match slot.color {
+                ColorChoice::Chosen(c) => (c, true),
+                ColorChoice::MapPreset(c) => (c, false),
+                _ => continue,
+            };
+            if pool.contains(&c) {
+                colors[i] = Some(c);
+                if remove {
+                    pool.retain(|&x| x != c);
+                }
+            }
+        }
+        let mut state = seed;
+        let mut draws = 0;
+        for i in 0..SLOTS {
+            if slots[i].color == ColorChoice::MapRgb || colors[i].is_some() {
+                continue;
+            }
+            let mut forbidden = vec![14];
+            match tileset & 7 {
+                1 | 3 => forbidden.extend([20, 21]),
+                5 => forbidden.push(4),
+                6 => forbidden.push(6),
+                7 => forbidden.push(13),
+                _ => (),
+            }
+            for (slot, color) in slots.iter().zip(colors) {
+                if slot.occupant == Occupant::Empty {
+                    continue;
+                }
+                if let Some(c) = color {
+                    forbidden.push(c);
+                    for group in [[2, 8, 12], [7, 9, 17], [1, 13, 18]] {
+                        if group.contains(&c) {
+                            forbidden.extend(group);
+                        }
+                    }
+                }
+            }
+            pool.retain(|c| !forbidden.contains(c));
+            assert!(!pool.is_empty());
+            state = state.wrapping_mul(0x015a_4e35).wrapping_add(1);
+            draws += 1;
+            let index = ((((state >> 16) & 0x7fff) * pool.len() as u32) >> 15) as usize;
+            colors[i] = Some(pool.remove(index));
+        }
+        let expected = colors.map(|c| c.map_or(Color::MapRgb, Color::Palette));
+        let mut rng = Rng::new(seed);
+        assert_eq!(
+            randomize(&mut rng, &slots, tileset).unwrap(),
+            expected,
+            "{slots:?}, {tileset}, {seed}"
+        );
+        assert_eq!(rng.draws(), draws);
+        state = state.wrapping_mul(0x015a_4e35).wrapping_add(1);
+        assert_eq!(
+            rng.below_or_eq(1000),
+            (((state >> 16) & 0x7fff) * 1001) >> 15
+        );
+    }
+
+    fn make_slot(code: u8, active: bool) -> Slot {
+        let mut slot = Slot::EMPTY;
+        slot.occupant = if active {
+            Occupant::Human
+        } else {
+            Occupant::Empty
+        };
+        slot.color = match code {
+            0 => ColorChoice::Random,
+            1 => ColorChoice::MapRgb,
+            2..=23 => ColorChoice::Chosen(code - 2),
+            _ => ColorChoice::MapPreset(code - 24),
+        };
+        slot
+    }
+
+    #[test]
+    fn bounded_color_model() {
+        let alphabet = [0, 1, 4, 10, 26, 32];
+        for a in alphabet {
+            for b in alphabet {
+                for c in alphabet {
+                    for mask in 0..8 {
+                        for tileset in 0..8 {
+                            let mut slots = [Slot::EMPTY; SLOTS];
+                            for (i, code) in [a, b, c].into_iter().enumerate() {
+                                slots[i] = make_slot(code, mask & (1 << i) != 0);
+                            }
+                            check(slots, tileset, 12345);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    proptest! {
+        #[test]
+        fn generated_color_model(seed: u32, tileset: u8, codes in prop::array::uniform8(0u8..46), active: u8) {
+            let slots = std::array::from_fn(|i| make_slot(codes[i], active & (1 << i) != 0));
+            check(slots, tileset, seed);
+        }
+    }
+}
