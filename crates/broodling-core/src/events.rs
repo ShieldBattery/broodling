@@ -572,8 +572,21 @@ impl Game {
         (id != NO_UNIT && log.units[slot.index()].live).then_some(id)
     }
 
-    /// The flag word of every tile, row-major (`vision.md` 1.1 for the vision bits).
-    pub fn tile_flags(&self) -> &[u32] {
-        self.world.tile_flags()
+    /// How many tiles each player sees and how many it has explored, and how many tiles the
+    /// map has (`vision.md` 1.1).
+    pub fn vision_tiles(&self) -> ([u32; 8], [u32; 8], u32) {
+        let v = &self.world.vision;
+        let (w, h) = (usize::from(v.width()), usize::from(v.height()));
+        let (mut seen, mut explored) = ([0u32; 8], [0u32; 8]);
+        for y in 0..h {
+            for x in 0..w {
+                let (s, e) = (v.visible_byte_at_xy(x, y), v.explored_byte_at(y * w + x));
+                for p in 0..8 {
+                    seen[p] += u32::from(s >> p & 1);
+                    explored[p] += u32::from(e >> p & 1);
+                }
+            }
+        }
+        (seen, explored, (w * h) as u32)
     }
 }

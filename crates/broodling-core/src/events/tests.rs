@@ -352,9 +352,7 @@ fn a_spell_is_refused_for_energy_or_cast_and_lands() {
         g.issue_immediate_order_targeting(archon, OrderId(0xb6), marine);
         for _ in 0..40 {
             // Every player sees the whole map.
-            for tile in g.world.flags.iter_mut() {
-                *tile &= !0xff;
-            }
+            g.world.vision.reveal_all_visible();
             g.vision_stamps.touch_all();
             g.step_frame(&[]);
         }

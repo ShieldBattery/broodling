@@ -652,6 +652,7 @@ impl Game {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::events::DamageCause;
     use broodling_rules::UnitId;
 
     #[test]
@@ -706,8 +707,8 @@ mod tests {
         let (mut saw_deep, mut saw_disabled) = (false, false);
         for frame in 0..220 {
             if frame == 180 {
-                a.damage_unit(depot, 256, Slot::NONE, 1, false);
-                b.damage_unit(depot, 256, Slot::NONE, 1, false);
+                a.damage_unit(depot, 256, Slot::NONE, 1, false, DamageCause::Weapon);
+                b.damage_unit(depot, 256, Slot::NONE, 1, false, DamageCause::Weapon);
             }
             a.step_frame(&[]);
             b.materialize_all_deep_sleepers();

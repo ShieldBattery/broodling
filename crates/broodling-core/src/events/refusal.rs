@@ -244,7 +244,9 @@ impl Game {
             let t = &self.units[transport];
             let reason = if is_disabled(t) {
                 Refusal::Disabled
-            } else if t.order_timer != 0 && t.status_flags & status::GROUNDED_BUILDING == 0 {
+            } else if self.unit_order_timer(transport) != 0
+                && t.status_flags & status::GROUNDED_BUILDING == 0
+            {
                 // The wait after the unit before it.
                 Refusal::Busy
             } else {

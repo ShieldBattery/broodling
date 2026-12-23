@@ -112,13 +112,12 @@ fn bits(mask: u64) -> Vec<i32> {
     (0..64).filter(|&b| mask & (1 << b) != 0).collect()
 }
 
-/// The share of the map's tiles whose bit `bit` is clear.
-fn share(tiles: &[u32], bit: u32) -> f32 {
-    if tiles.is_empty() {
+/// `tiles` of the map's `total` tiles, as a share.
+fn share(tiles: u32, total: u32) -> f32 {
+    if total == 0 {
         return 0.0;
     }
-    let clear = tiles.iter().filter(|&&f| f & bit == 0).count();
-    (clear as f64 / tiles.len() as f64) as f32
+    (f64::from(tiles) / f64::from(total)) as f32
 }
 
 /// The players a summary covers: humans and computers, and those that left (kinds 0x0a and
@@ -136,16 +135,17 @@ pub(crate) fn summaries(
     game: &Game,
     departed: bool,
 ) -> impl Iterator<Item = pb::PlayerSummary> + '_ {
+    let vision = game.vision_tiles();
     (0..8)
         .filter(move |&p| summarized(game.players.kinds[usize::from(p)], departed))
-        .map(|p| summary(game, p))
+        .map(move |p| summary(game, p, vision))
 }
 
-fn summary(game: &Game, player: u8) -> pb::PlayerSummary {
+fn summary(game: &Game, player: u8, vision: ([u32; 8], [u32; 8], u32)) -> pb::PlayerSummary {
     use broodling_core::scores::row;
     let (pl, p) = (&game.players, usize::from(player));
     let race = usize::from(pl.races[p]).min(2);
-    let tiles = game.tile_flags();
+    let (seen, explored, total) = vision;
     let score = |row: usize| pl.scores.rows[row][p];
     let t = tally(game, player);
     pb::PlayerSummary {
@@ -165,8 +165,8 @@ fn summary(game: &Game, player: u8) -> pb::PlayerSummary {
         production_idle: t.idle,
         production_busy: t.busy,
         production_waiting: t.waiting,
-        vision: share(tiles, 1 << p),
-        explored: share(tiles, 1 << (p + 8)),
+        vision: share(seen[p], total),
+        explored: share(explored[p], total),
         units: t
             .units
             .iter()
