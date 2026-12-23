@@ -53,6 +53,18 @@ pub(super) fn unit_ref(g: &Game, log: &EventLog, slot: Slot) -> UnitRef {
         player: r.player,
         x: r.flingy.position.x,
         y: r.flingy.position.y,
+        parent: parent_id(log, base, r.hangar_parent),
+    }
+}
+
+/// The log's id of `parent`, the Carrier or Reaver of the unit in `child`, while both live: a
+/// dead unit's slot keeps its last link, and a command can still name the unit by its tag after
+/// another unit took the parent's slot.
+fn parent_id(log: &EventLog, child: Slot, parent: Slot) -> u32 {
+    if log.live(child) && log.live(parent) {
+        log.id(parent)
+    } else {
+        NO_UNIT
     }
 }
 
@@ -95,6 +107,7 @@ impl Game {
         }
         let r = &self.units[u];
         let (unit_type, player, pos, order) = (r.unit_id.0, r.player, r.flingy.position, r.order.0);
+        let parent = r.hangar_parent;
         let tag = self.units.pool.tag_of(u).raw();
         let frame = self.frame;
         let Some(log) = self.events.as_deref_mut() else {
@@ -117,6 +130,11 @@ impl Game {
             player,
             x: pos.x,
             y: pos.y,
+            parent: if log.live(parent) {
+                log.id(parent)
+            } else {
+                NO_UNIT
+            },
         };
         let event = Event::UnitCreated {
             unit,

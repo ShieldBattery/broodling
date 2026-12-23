@@ -244,7 +244,7 @@ cargo run --profile soak -p broodling-cli --bin broodling -- fixes <dir>     # w
 cargo run --profile soak -p broodling-cli --bin broodling -- digests <dir>   # digests to compare commits (docs/audit.md)
 cargo run --release -p broodling-cli --bin broodling -- scenario-digests --out scenarios/digests.tsv  # docs/scenarios.md 5
 cargo run --release -p broodling-cli --bin broodling -- game-digests --out testdata/games/digests.tsv  # testdata/README.md
-cargo run --release -p broodling-cli --bin broodling -- events <replay or dir> [--units] [--build-order]  # docs/events.md
+cargo run --release -p broodling-cli --bin broodling -- events <replay or dir> [--units] [--all] [--build-order]  # docs/events.md
 cargo run --release -p broodling-event-tools -- parquet events --out tables  # docs/events.md 1
 ```
 

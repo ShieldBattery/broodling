@@ -1,6 +1,7 @@
 //! `step_unit_timers` (`unit-timers.md` 3.2): countdowns, regeneration, the
 //! status tick and the death timer, in the game's order.
 
+use crate::events::DamageCause;
 use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
@@ -240,7 +241,7 @@ impl Game {
         let u = &self.units[unit];
         if burns(u.flingy.hp, self.unit_hit_points(id)) {
             let player = u.last_attacking_player;
-            self.damage_unit(unit, 20, Slot::NONE, player, true);
+            self.damage_unit(unit, 20, Slot::NONE, player, true, DamageCause::Burning);
         }
     }
 

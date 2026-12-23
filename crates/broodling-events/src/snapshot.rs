@@ -1,6 +1,7 @@
 //! Snapshots of a game's state: a summary per player, and on request every unit's state.
 
 use crate::convert::{points, supply};
+use crate::filter::NEUTRAL;
 use broodling_core::Game;
 use broodling_core::list::Slot;
 use broodling_core::unit::status;
@@ -120,15 +121,23 @@ fn share(tiles: &[u32], bit: u32) -> f32 {
     (clear as f64 / tiles.len() as f64) as f32
 }
 
-/// The players a summary covers: humans and computers, and those that left.
-const fn summarized(kind: u8) -> bool {
-    matches!(kind, 1 | 2 | 0x0a | 0x0b)
+/// The players a summary covers: humans and computers, and those that left (kinds 0x0a and
+/// 0x0b) unless `departed` leaves them out.
+const fn summarized(kind: u8, departed: bool) -> bool {
+    match kind {
+        1 | 2 => true,
+        0x0a | 0x0b => !departed,
+        _ => false,
+    }
 }
 
-/// A summary per player.
-pub(crate) fn summaries(game: &Game) -> impl Iterator<Item = pb::PlayerSummary> + '_ {
+/// A summary per player; with `departed`, none for a player who left.
+pub(crate) fn summaries(
+    game: &Game,
+    departed: bool,
+) -> impl Iterator<Item = pb::PlayerSummary> + '_ {
     (0..8)
-        .filter(|&p| summarized(game.players.kinds[usize::from(p)]))
+        .filter(move |&p| summarized(game.players.kinds[usize::from(p)], departed))
         .map(|p| summary(game, p))
 }
 
@@ -189,14 +198,17 @@ fn summary(game: &Game, player: u8) -> pb::PlayerSummary {
     }
 }
 
-/// The state of each unit the event log follows.
-pub(crate) fn units(game: &Game) -> impl Iterator<Item = pb::UnitState> + '_ {
+/// The state of each unit the event log follows; with `neutral`, none of the neutral player's.
+pub(crate) fn units(game: &Game, neutral: bool) -> impl Iterator<Item = pb::UnitState> + '_ {
     [game.units.active, game.units.hidden]
         .into_iter()
         .flat_map(|list| game.units.walk(list))
-        .filter_map(|u| {
-            let id = game.event_unit_id(u)?;
+        .filter_map(move |u| {
             let r = &game.units[u];
+            if neutral && r.player == NEUTRAL {
+                return None;
+            }
+            let id = game.event_unit_id(u)?;
             let t = r.unit_id.0;
             let shields = units::SHIELD_ENABLED[usize::from(t)] != 0;
             let energy = flags(t) & special_ability::SPELLCASTER != 0;
@@ -209,6 +221,7 @@ pub(crate) fn units(game: &Game) -> impl Iterator<Item = pb::UnitState> + '_ {
                     player: u32::from(r.player),
                     x: i32::from(r.flingy.position.x),
                     y: i32::from(r.flingy.position.y),
+                    parent: game.event_unit_id(r.hangar_parent),
                 }),
                 hp: points(r.flingy.hp),
                 shields: shields.then(|| points(r.shields)),

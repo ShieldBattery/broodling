@@ -58,6 +58,9 @@ message Options {
   uint32 summary_interval = 3;
   // Whether each summary comes with a UnitState per unit.
   bool units = 4;
+  // What the stream leaves out: each filter by its name or as its rule (`docs/events.md` 1).
+  // None means nothing is left out.
+  repeated string filters = 5;
 }
 
 message Player {
@@ -101,6 +104,9 @@ message Unit {
   uint32 player = 3;
   sint32 x = 4;
   sint32 y = 5;
+  // The Carrier or Reaver an Interceptor or Scarab belongs to. Not set for any other unit, nor
+  // for an Interceptor whose Carrier died.
+  optional uint32 parent = 6;
 }
 
 message Point {
@@ -497,12 +503,25 @@ message Damage {
   Unit attacker = 2;
   // The player the game credits the hit to, which it can know without an attacker.
   optional uint32 credited_player = 3;
-  // Not set for Plague's ticks, the cost of Stim Packs and a Terran building burning.
+  DamageCause cause = 8;
+  // Set when the cause is a weapon.
   optional WeaponType weapon = 4;
   // What it took of each.
   float hp = 5;
   float shields = 6;
   float hp_left = 7;
+}
+
+enum DamageCause {
+  DAMAGE_CAUSE_UNSPECIFIED = 0;
+  // A weapon's hit: an attack, or a spell that does damage, such as Psionic Storm. A Scarab's
+  // hit comes from its Reaver, which the game fires it from.
+  DAMAGE_CAUSE_WEAPON = 1;
+  DAMAGE_CAUSE_PLAGUE = 2;
+  // The hit points a Marine or Firebat pays for Stim Packs.
+  DAMAGE_CAUSE_STIM_PACKS = 3;
+  // A Terran building at a third of its hit points or below, burning down.
+  DAMAGE_CAUSE_BURNING = 4;
 }
 
 enum Spell {

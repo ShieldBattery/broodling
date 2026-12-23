@@ -64,9 +64,10 @@ pub struct Record {
     pub event: Event,
 }
 
-/// A unit as an event names it, as it was at the event: the log's id, its type, its owner and
-/// its position in pixels. A subunit (a turret) is named as its base unit. [`UnitRef::NONE`]
-/// names no unit.
+/// A unit as an event names it, as it was at the event: the log's id, its type, its owner, its
+/// position in pixels and, for an Interceptor or Scarab, the log's id of the Carrier or Reaver it
+/// belongs to ([`NO_UNIT`] for other units and for an Interceptor whose Carrier died). A subunit
+/// (a turret) is named as its base unit. [`UnitRef::NONE`] names no unit.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct UnitRef {
     pub id: u32,
@@ -74,6 +75,7 @@ pub struct UnitRef {
     pub player: u8,
     pub x: i16,
     pub y: i16,
+    pub parent: u32,
 }
 
 impl UnitRef {
@@ -83,6 +85,7 @@ impl UnitRef {
         player: 0,
         x: 0,
         y: 0,
+        parent: NO_UNIT,
     };
 
     pub const fn is_none(&self) -> bool {
@@ -224,12 +227,13 @@ pub enum Event {
         weapon: u8,
     },
     /// A hit on `unit`. `hp` and `shields` are what it took of each; `hp_left` what the unit
-    /// has after. `attacker_player` is the player the hit is credited to. `weapon` is none for
-    /// Plague's ticks, the cost of Stim Packs and a Terran building burning.
+    /// has after. `attacker_player` is the player the hit is credited to. `weapon` is set when
+    /// `cause` is a weapon.
     Damage {
         unit: UnitRef,
         attacker: UnitRef,
         attacker_player: Option<u8>,
+        cause: DamageCause,
         weapon: Option<u8>,
         hp: u32,
         shields: u32,
@@ -319,6 +323,19 @@ pub enum Event {
 pub enum Spell {
     Weapon(u8),
     Tech(u8),
+}
+
+/// What a hit came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DamageCause {
+    /// A weapon's hit: an attack, or a spell that does damage, such as Psionic Storm.
+    Weapon,
+    /// A tick of Plague.
+    Plague,
+    /// The hit points a Marine or Firebat pays for Stim Packs.
+    StimPacks,
+    /// A Terran building at a third of its hit points or below, burning down.
+    Burning,
 }
 
 /// Why a unit or building died or was removed.

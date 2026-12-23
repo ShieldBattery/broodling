@@ -184,6 +184,7 @@ mod tests {
             player: 1,
             x: 1000,
             y: 600,
+            parent: broodling_core::events::NO_UNIT,
         }
     }
 

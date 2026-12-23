@@ -6,7 +6,7 @@
 //! to an enemy attacker's kill count.
 
 use super::NO_WEAPON;
-use crate::events::{Refusal, Spell};
+use crate::events::{DamageCause, Refusal, Spell};
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
 use crate::geom::{DIRECTION_VECTORS, Point};
@@ -359,7 +359,7 @@ impl Game {
             d = 0x80;
         }
         self.event_hit(w, s);
-        self.damage_unit(t, d, attacker, player, w != 0x22);
+        self.damage_unit(t, d, attacker, player, w != 0x22, DamageCause::Weapon);
         if s != 0 {
             let u = &mut self.units[t];
             u.shields -= s as i32;
@@ -445,12 +445,13 @@ impl Game {
         attacker: Slot,
         player: u8,
         reveal: bool,
+        cause: DamageCause,
     ) {
         self.wake_unit(t);
         if self.units[t].flingy.hp == 0 {
             return;
         }
-        self.event_damage(t, d, attacker, player);
+        self.event_damage(t, d, attacker, player, cause);
         if attacker.is_some() {
             self.unit_was_hit(t, attacker, reveal);
         }

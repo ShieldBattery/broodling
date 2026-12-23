@@ -2,7 +2,7 @@
 //! returns at once; the work is out of line, so a game without a log pays one branch. The
 //! units' lives are in `lifecycle`.
 
-use super::{Event, Refusal, Spell, Stage, UnitRef};
+use super::{DamageCause, Event, Refusal, Spell, Stage, UnitRef};
 use crate::game::{Game, Inexact};
 use crate::geom::Point;
 use crate::list::Slot;
@@ -56,16 +56,23 @@ impl Game {
         }
     }
 
-    /// `damage_unit(t, d, attacker, player)` on a live unit.
-    pub(crate) fn event_damage(&mut self, t: Slot, d: u32, attacker: Slot, player: u8) {
+    /// `damage_unit(t, d, attacker, player)` on a live unit, for `cause`.
+    pub(crate) fn event_damage(
+        &mut self,
+        t: Slot,
+        d: u32,
+        attacker: Slot,
+        player: u8,
+        cause: DamageCause,
+    ) {
         if self.events.is_some() {
-            self.log_damage(t, d, attacker, player);
+            self.log_damage(t, d, attacker, player, cause);
         }
     }
 
     #[cold]
     #[inline(never)]
-    fn log_damage(&mut self, t: Slot, d: u32, attacker: Slot, player: u8) {
+    fn log_damage(&mut self, t: Slot, d: u32, attacker: Slot, player: u8, cause: DamageCause) {
         let unit = self.event_ref(t);
         let attacker = self.event_ref(attacker);
         let hp = self.units[t].flingy.hp;
@@ -84,6 +91,7 @@ impl Game {
                 unit,
                 attacker,
                 attacker_player: (player < 12).then_some(player),
+                cause,
                 weapon: hit.map(|h| h.0),
                 hp: d,
                 shields: hit.map_or(0, |h| h.1),

@@ -13,6 +13,7 @@ pub(crate) fn unit(u: UnitRef) -> Option<pb::Unit> {
         player: u32::from(u.player),
         x: i32::from(u.x),
         y: i32::from(u.y),
+        parent: (u.parent != ev::NO_UNIT).then_some(u.parent),
     })
 }
 
@@ -166,6 +167,7 @@ pub(crate) fn event(e: &Event) -> Option<Kind> {
             unit: u,
             attacker,
             attacker_player,
+            cause,
             weapon,
             hp,
             shields,
@@ -174,6 +176,7 @@ pub(crate) fn event(e: &Event) -> Option<Kind> {
             unit: unit(u),
             attacker: unit(attacker),
             credited_player: attacker_player.map(u32::from),
+            cause: damage_cause(cause).into(),
             weapon: weapon.map(i32::from),
             hp: points(hp as i32),
             shields: points(shields as i32),
@@ -470,6 +473,15 @@ const fn status(s: ev::Status) -> pb::Status {
         S::AcidSpores => P::AcidSpores,
         S::Blinded => P::Blinded,
         S::Parasited => P::Parasited,
+    }
+}
+
+const fn damage_cause(c: ev::DamageCause) -> pb::DamageCause {
+    match c {
+        ev::DamageCause::Weapon => pb::DamageCause::Weapon,
+        ev::DamageCause::Plague => pb::DamageCause::Plague,
+        ev::DamageCause::StimPacks => pb::DamageCause::StimPacks,
+        ev::DamageCause::Burning => pb::DamageCause::Burning,
     }
 }
 

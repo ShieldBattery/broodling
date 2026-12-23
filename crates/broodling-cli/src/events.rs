@@ -2,19 +2,22 @@
 //! records (`docs/events.md`).
 //!
 //! `broodling events <replay or dir>... [--out <dir>] [--every <frames>] [--units] [--detail]
-//! [--build-order] [--threads <n>]`
+//! [--keep <filter>|all]... [--drop <filter>]... [--all] [--build-order] [--threads <n>]`
 //!
 //! Each replay makes one file, `<out>/<file stem>.events.pb` (`events` by default): the header,
 //! the events, the build order and a summary per player every `--every` frames (24 by default,
 //! about a second at Fastest) and at the last frame. `--units` adds every unit's state at each
-//! summary, `--detail` the noisy events (`EventOptions::detail`). `--build-order` writes only the
-//! header and the build order. A folder stands for every replay under it.
+//! summary, `--detail` the noisy events (`EventOptions::detail`). The default filters
+//! (`broodling_events::filter`) leave data out unless `--keep` names one (or `all` of them),
+//! `--drop` adds a filter, a name or a rule, and `--all` is `--units --detail --keep all`.
+//! `--build-order` writes only the header and the build order. A folder stands for every replay
+//! under it.
 
 use crate::soak::replays_under;
 use crate::{ReplayFile, Session};
 use broodling_core::events::EventOptions;
 use broodling_event_schema::{EXTENSION, v1 as pb};
-use broodling_events::Writer;
+use broodling_events::{Writer, filter};
 use broodrep::{PlayerType, Race};
 use std::fs::File;
 use std::io::{self, BufWriter};
@@ -29,6 +32,8 @@ pub struct Options {
     pub every: u32,
     pub units: bool,
     pub detail: bool,
+    /// What the stream leaves out: names and rules (`broodling_events::filter`).
+    pub filters: Vec<String>,
     /// Only the header and the build order.
     pub build_order: bool,
     pub threads: usize,
@@ -41,6 +46,7 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
         every: 24,
         units: false,
         detail: false,
+        filters: filter::DEFAULTS.map(String::from).to_vec(),
         build_order: false,
         threads: crate::workers(),
     };
@@ -66,6 +72,31 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
             }
             "--units" => opts.units = true,
             "--detail" => opts.detail = true,
+            "--keep" => {
+                let f = value()?;
+                if f == "all" {
+                    opts.filters.clear();
+                } else if let Some(i) = opts.filters.iter().position(|g| *g == *f) {
+                    opts.filters.remove(i);
+                } else {
+                    return Err(format!(
+                        "--keep {f}: no such filter applies; they are {}",
+                        opts.filters.join(", ")
+                    ));
+                }
+            }
+            "--drop" => {
+                let f = value()?;
+                filter::check(f).map_err(|e| format!("--drop {e}"))?;
+                if !opts.filters.contains(f) {
+                    opts.filters.push(f.clone());
+                }
+            }
+            "--all" => {
+                opts.units = true;
+                opts.detail = true;
+                opts.filters.clear();
+            }
             "--build-order" => opts.build_order = true,
             path => {
                 let p = Path::new(path);
@@ -96,7 +127,9 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
         return Err("name a replay or a folder of replays".to_string());
     }
     if opts.build_order && (opts.units || opts.detail) {
-        return Err("--build-order writes only the build order: drop --units and --detail".into());
+        return Err(
+            "--build-order writes only the build order: drop --units, --detail and --all".into(),
+        );
     }
     // Replays of one name in different folders each get their own file.
     let mut seen = std::collections::BTreeMap::<String, usize>::new();
@@ -152,6 +185,11 @@ fn header(loaded: &broodling_load::LoadedReplay, opts: &Options) -> pb::Header {
             detail: opts.detail,
             summary_interval: if all { opts.every } else { 0 },
             units: opts.units,
+            filters: if all {
+                opts.filters.clone()
+            } else {
+                Vec::new()
+            },
         }),
     }
 }

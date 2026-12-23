@@ -159,7 +159,14 @@ impl Game {
         }
         // The sound: `rand_between_synced`, a single draw (source 0x1F).
         self.rng.draw();
-        self.damage_unit(unit, 0xa00, crate::list::Slot::NONE, 0xff, true);
+        self.damage_unit(
+            unit,
+            0xa00,
+            crate::list::Slot::NONE,
+            0xff,
+            true,
+            crate::events::DamageCause::StimPacks,
+        );
         if self.units[unit].stim_timer < 37 {
             self.units[unit].stim_timer = 37;
             self.update_unit_speed(unit);

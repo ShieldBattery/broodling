@@ -2293,7 +2293,7 @@ pub struct Header {
     #[prost(message, optional, tag = "7")]
     pub options: ::core::option::Option<Options>,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Options {
     /// Whether events are written; without them only the build order is.
     #[prost(bool, tag = "1")]
@@ -2307,6 +2307,10 @@ pub struct Options {
     /// Whether each summary comes with a UnitState per unit.
     #[prost(bool, tag = "4")]
     pub units: bool,
+    /// What the stream leaves out: each filter by its name or as its rule (`docs/events.md` 1).
+    /// None means nothing is left out.
+    #[prost(string, repeated, tag = "5")]
+    pub filters: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Player {
@@ -2340,6 +2344,10 @@ pub struct Unit {
     pub x: i32,
     #[prost(sint32, tag = "5")]
     pub y: i32,
+    /// The Carrier or Reaver an Interceptor or Scarab belongs to. Not set for any other unit, nor
+    /// for an Interceptor whose Carrier died.
+    #[prost(uint32, optional, tag = "6")]
+    pub parent: ::core::option::Option<u32>,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Point {
@@ -2715,7 +2723,9 @@ pub struct Damage {
     /// The player the game credits the hit to, which it can know without an attacker.
     #[prost(uint32, optional, tag = "3")]
     pub credited_player: ::core::option::Option<u32>,
-    /// Not set for Plague's ticks, the cost of Stim Packs and a Terran building burning.
+    #[prost(enumeration = "DamageCause", tag = "8")]
+    pub cause: i32,
+    /// Set when the cause is a weapon.
     #[prost(enumeration = "WeaponType", optional, tag = "4")]
     pub weapon: ::core::option::Option<i32>,
     /// What it took of each.
@@ -3481,6 +3491,45 @@ impl Stage {
             "STAGE_STARTED" => Some(Self::Started),
             "STAGE_FINISHED" => Some(Self::Finished),
             "STAGE_CANCELED" => Some(Self::Canceled),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DamageCause {
+    Unspecified = 0,
+    /// A weapon's hit: an attack, or a spell that does damage, such as Psionic Storm. A Scarab's
+    /// hit comes from its Reaver, which the game fires it from.
+    Weapon = 1,
+    Plague = 2,
+    /// The hit points a Marine or Firebat pays for Stim Packs.
+    StimPacks = 3,
+    /// A Terran building at a third of its hit points or below, burning down.
+    Burning = 4,
+}
+impl DamageCause {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DAMAGE_CAUSE_UNSPECIFIED",
+            Self::Weapon => "DAMAGE_CAUSE_WEAPON",
+            Self::Plague => "DAMAGE_CAUSE_PLAGUE",
+            Self::StimPacks => "DAMAGE_CAUSE_STIM_PACKS",
+            Self::Burning => "DAMAGE_CAUSE_BURNING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DAMAGE_CAUSE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DAMAGE_CAUSE_WEAPON" => Some(Self::Weapon),
+            "DAMAGE_CAUSE_PLAGUE" => Some(Self::Plague),
+            "DAMAGE_CAUSE_STIM_PACKS" => Some(Self::StimPacks),
+            "DAMAGE_CAUSE_BURNING" => Some(Self::Burning),
             _ => None,
         }
     }

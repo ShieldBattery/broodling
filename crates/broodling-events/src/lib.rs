@@ -7,18 +7,24 @@
 
 mod build_order;
 mod convert;
+pub mod filter;
+mod rule;
 mod snapshot;
 
 use broodling_core::Game;
 use broodling_core::events::{CommandEvent, Event, Record};
 use broodling_event_schema::{SCHEMA_VERSION, v1 as pb, write_record};
+use filter::Filters;
 use std::io::{self, Write};
 
 /// One game's stream being written.
 pub struct Writer<W> {
     out: W,
     buffer: Vec<u8>,
+    /// An event encoded for the filters' rules.
+    scratch: Vec<u8>,
     options: pb::Options,
+    filters: Filters,
     build_order: build_order::BuildOrder,
     seq: u32,
     /// A command waiting for its units, with its frame.
@@ -27,13 +33,19 @@ pub struct Writer<W> {
 
 impl<W: Write> Writer<W> {
     /// Start the stream with `header`, whose schema version is filled in here. Its options say
-    /// what follows: without `events` the events given only make the build order, and with
-    /// `units` each snapshot has a record per unit.
+    /// what follows: without `events` the events given only make the build order, with `units`
+    /// each snapshot has a record per unit, and `filters` say what is left out (`filter`). A
+    /// filter that is neither a name nor a rule is an `InvalidInput` error.
     pub fn new(out: W, header: pb::Header) -> io::Result<Self> {
+        let options = header.options.clone().unwrap_or_default();
+        let filters = Filters::parse(options.filters.iter().map(String::as_str))
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))?;
         let mut writer = Self {
             out,
             buffer: Vec::new(),
-            options: header.options.unwrap_or_default(),
+            scratch: Vec::new(),
+            filters,
+            options,
             build_order: build_order::BuildOrder::default(),
             seq: 0,
             command: None,
@@ -73,7 +85,11 @@ impl<W: Write> Writer<W> {
         }
     }
 
+    /// An event, unless a filter leaves it out.
     fn push(&mut self, frame: u32, kind: pb::event::Kind) -> io::Result<()> {
+        if !self.filters.keeps(&kind, &mut self.scratch) {
+            return Ok(());
+        }
         let seq = self.seq;
         self.seq += 1;
         self.record(pb::record::Kind::Event(pb::Event {
@@ -94,11 +110,11 @@ impl<W: Write> Writer<W> {
     /// state.
     pub fn snapshot(&mut self, game: &Game) -> io::Result<()> {
         self.flush_command()?;
-        for summary in snapshot::summaries(game) {
+        for summary in snapshot::summaries(game, self.filters.departed_players) {
             self.record(pb::record::Kind::Summary(summary))?;
         }
         if self.options.units {
-            for unit in snapshot::units(game) {
+            for unit in snapshot::units(game, self.filters.neutral_units) {
                 self.record(pb::record::Kind::Unit(unit))?;
             }
         }

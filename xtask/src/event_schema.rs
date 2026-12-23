@@ -302,7 +302,10 @@ mod tests {
         let found = changed(|set| {
             message(set, "Unit").field.remove(4);
             message(set, "Point").field[0].name = Some("left".into());
-            message(set, "Damage").field[4].r#type = Some(1);
+            let damage = message(set, "Damage");
+            if let Some(hp) = damage.field.iter_mut().find(|f| f.name() == "hp") {
+                hp.r#type = Some(1);
+            }
             set.file[0].enum_type[0].value[0].name = Some("UNIT_TYPE_MARINE".into());
         });
         assert_eq!(

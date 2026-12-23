@@ -26,7 +26,8 @@ is never an event, and how Parquet and JSON are laid out.
 
 ```
 cargo run --release -p broodling-cli --bin broodling -- events <replay or dir>... \
-    [--out <dir>] [--every <frames>] [--units] [--detail] [--build-order]
+    [--out <dir>] [--every <frames>] [--units] [--detail] [--keep <filter>,...|all] [--all] \
+    [--build-order]
 ```
 
 Each replay makes one file, `<out>/<file stem>.events.pb` (`events/` by default), a stream of
@@ -35,6 +36,33 @@ second at Fastest) and at the last one, and the build order at the end. `--units
 state at each summary, `--detail` the events too noisy for most uses. `--build-order` writes only
 the header and the build order. A folder stands for every replay under it, played in parallel
 (`--threads <n>`).
+
+**Filters** leave out data few uses want. A filter is a name below or a rule: an event kind, then
+optionally `:<column>=<value>,...` for each field the event must hold one of the values in, with
+the columns named as in Parquet (below). A value is an enum value's name, with or without the part
+every value shares, a number, `true`, `false`, or `none` for a field that is not set:
+
+```
+order_changed:unit_type=PROTOSS_INTERCEPTOR,PROTOSS_SCARAB
+command:kind=SELECT:player=0
+seen
+```
+
+Every named filter applies unless `--keep <filter>` (or `--keep all`) keeps what it leaves out.
+`--drop <filter>` adds a name or a rule, and `--all` writes everything there is: `--units
+--detail --keep all`. Each flag takes one filter and may be given again. The header's
+`options.filters` lists the filters a stream applied as they were given, and Parquet's `games`
+table has them as `options_filters`. The share of the default events each saves is from a sample
+of 200 games.
+
+| Filter | Leaves out |
+|---|---|
+| `neutral-units` | The neutral player's units: mineral fields, geysers, critters, doors, Dark Swarms and Disruption Webs, and a departed player's units, which the game makes neutral. They get no unit state, and their creation is no event; events where a player's unit acts on one stay. They are about 40% of the unit states. |
+| `departed-players` | A player's summaries after they leave, when all of their units are neutral. |
+| `selections` | `command:kind=SELECT,SELECT_ADD,SELECT_REMOVE,HOTKEY_ASSIGN,HOTKEY_RECALL,HOTKEY_ADD,HOTKEY_OTHER`: about half of all commands, 6 to 7% of the default events. Every other command lists the units it ran with, and the replay holds the selections. |
+| `zerg-lifecycle-orders` | `order_changed:order=LARVA,UNIT_MORPH,ZERG_BIRTH`: a Larva's order when it appears, an egg's or cocoon's when its morph begins and a hatched unit's while it emerges (15 frames before its `unit_completed`), each repeating a lifecycle event. About 2%. |
+| `interceptor-scarab-orders` | `order_changed:unit_type=PROTOSS_INTERCEPTOR,PROTOSS_SCARAB`: launches, strafes, returns and docking. An Interceptor attacks its Carrier's target 97% of the time, and its attacks, hits and kills name it with its Carrier as `parent`. About 3%. |
+| `burning` | `damage:cause=BURNING`: the ticks of a Terran building burning down. About 4%. |
 
 ```
 cargo run --release -p broodling-event-tools -- parquet <file or dir>... --out <dir>
@@ -106,6 +134,16 @@ id: a Larva, its Egg and the Drone it hatches are one unit, as are a Drone and t
 becomes, and a Hatchery and its Lair. A gas building is a unit of its own: the geyser under it
 keeps its id and is a geyser again once the building is gone. Subunits (turrets) have no id;
 their attacks and kills are their base unit's.
+
+**Carriers and Reavers.** An Interceptor or Scarab is a unit of its own, and wherever one is
+named its Carrier or Reaver is its `parent`, while both live: an Interceptor whose Carrier died
+has none. An Interceptor's attacks, hits and kills name the Interceptor. A Scarab's attack names
+the Scarab, but its hit and kill name the Reaver, as the game credits them: the explosion is the
+Reaver's. `coalesce(attacker_parent, attacker_id)` totals the damage of each Carrier and Reaver.
+
+**Damage.** A `damage` event's `cause` says what it came from: a weapon (an attack, or a spell that
+does damage such as Psionic Storm), a tick of Plague, the hit points paid for Stim Packs, or a
+Terran building burning down. Only a weapon's hit has a `weapon`.
 
 **Frames.** Every event carries the frame counter when it happened. A replay's commands for frame
 N run with the counter at N, before the counter advances and the object step runs as N + 1, so a

@@ -13,3 +13,4 @@ workspace = true
 broodling-core = { path = "../broodling-core" }
 broodling-event-schema = { path = "../broodling-event-schema" }
 broodling-rules = { path = "../broodling-rules" }
+prost-reflect = { version = "0.16.5", default-features = false }

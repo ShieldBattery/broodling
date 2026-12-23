@@ -518,6 +518,7 @@ mod tests {
             player,
             x: -3,
             y: 40,
+            parent: None,
         };
         let event = |seq, kind| {
             record::Kind::Event(pb::Event {
@@ -625,9 +626,9 @@ mod tests {
         assert_eq!(
             died[1],
             "{game: \"two\", seq: 0, frame: 100, unit_id: 1, unit_type: \"ZERG_ZERGLING\", \
-             unit_player: 1, unit_x: -3, unit_y: 40, cause: \"KILLED\", killer_id: null, \
-             killer_type: null, killer_player: null, killer_x: null, killer_y: null, \
-             credited_player: 0}"
+             unit_player: 1, unit_x: -3, unit_y: 40, unit_parent: null, cause: \"KILLED\", \
+             killer_id: null, killer_type: null, killer_player: null, killer_x: null, \
+             killer_y: null, killer_parent: null, credited_player: 0}"
         );
         let refused = rows(&dir.join("events/refused.parquet"));
         assert!(

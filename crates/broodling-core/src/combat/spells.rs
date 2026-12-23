@@ -5,6 +5,7 @@
 //! and Feedback's hit.
 
 use super::fire::Hit;
+use crate::events::DamageCause;
 use crate::finder::Rect;
 use crate::game::Game;
 use crate::geom::Point;
@@ -436,7 +437,7 @@ impl Game {
         let amount = (u32::from(self.weapon_damage(PLAGUE)) << 8) / PLAGUE_DIVISOR;
         let u = &self.units[unit];
         if u.status_flags & status::INVINCIBLE == 0 && u.flingy.hp > amount as i32 {
-            self.damage_unit(unit, amount, Slot::NONE, 0xff, true);
+            self.damage_unit(unit, amount, Slot::NONE, 0xff, true, DamageCause::Plague);
         }
         if self.units[unit].effects.plague == 0 {
             self.expire_plague(unit);

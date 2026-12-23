@@ -34,6 +34,7 @@ fn named(id: u32, unit_type: u16, player: u8, x: i16) -> UnitRef {
         player,
         x,
         y: 500,
+        parent: NO_UNIT,
     }
 }
 
@@ -109,7 +110,7 @@ fn a_kill_is_credited_to_the_attacker_when_the_death_is_recorded() {
     events(&mut g);
     let (m, z) = (id(&g, marine), id(&g, ling));
     let hp = g.units[ling].flingy.hp;
-    g.damage_unit(ling, hp as u32, marine, 0, true);
+    g.damage_unit(ling, hp as u32, marine, 0, true, DamageCause::Weapon);
     for _ in 0..4 {
         g.step_frame(&[]);
     }
@@ -119,6 +120,7 @@ fn a_kill_is_credited_to_the_attacker_when_the_death_is_recorded() {
         unit: ling,
         attacker: marine,
         attacker_player: Some(0),
+        cause: DamageCause::Weapon,
         weapon: None,
         hp: hp as u32,
         shields: 0,
@@ -496,4 +498,37 @@ fn a_copy_of_the_game_leaves_the_log_alone() {
     g.copy_from(&plain);
     assert!(g.events_enabled());
     assert_eq!(g.drain_events().count(), 1);
+}
+
+#[test]
+fn a_burning_building_takes_damage_from_its_fire() {
+    let mut g = crate::testkit::game();
+    let barracks = unit(&mut g, BARRACKS, 600, 0);
+    g.units[barracks].flingy.hp /= 4;
+    g.enable_events(EventOptions::default());
+    events(&mut g);
+    for _ in 0..48 {
+        g.step_frame(&[]);
+    }
+    let b = id(&g, barracks);
+    let burns: Vec<_> = events(&mut g)
+        .into_iter()
+        .filter_map(|e| match e {
+            Event::Damage {
+                unit,
+                attacker,
+                cause,
+                weapon,
+                ..
+            } if unit.id == b => Some((attacker.is_none(), cause, weapon)),
+            _ => None,
+        })
+        .collect();
+    assert!(!burns.is_empty());
+    assert!(
+        burns
+            .iter()
+            .all(|&hit| hit == (true, DamageCause::Burning, None)),
+        "{burns:?}"
+    );
 }
