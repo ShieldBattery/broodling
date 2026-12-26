@@ -499,6 +499,29 @@ fn a_copy_of_the_game_leaves_the_log_alone() {
 }
 
 #[test]
+fn a_hit_power_overwhelming_cancels_is_logged_as_no_damage() {
+    let mut g = crate::testkit::game();
+    let marine = unit(&mut g, MARINE, 500, 0);
+    let ling = unit(&mut g, ZERGLING, 520, 1);
+    g.players.kinds[0] = crate::setup::player_kind::HUMAN;
+    g.players.kinds[1] = crate::setup::player_kind::COMPUTER;
+    g.players.cheat_flags = crate::cheats::bit::POWER_OVERWHELMING;
+    g.enable_events(EventOptions::default());
+    events(&mut g);
+    let hp = g.units[marine].flingy.hp;
+    g.damage_unit(marine, 0x80, ling, 1, true, DamageCause::Weapon);
+    let hits: Vec<_> = events(&mut g)
+        .into_iter()
+        .filter_map(|e| match e {
+            Event::Damage { hp: d, hp_left, .. } => Some((d, hp_left)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(g.units[marine].flingy.hp, hp);
+    assert_eq!(hits, [(0, hp)]);
+}
+
+#[test]
 fn a_burning_building_takes_damage_from_its_fire() {
     let mut g = crate::testkit::game();
     let barracks = unit(&mut g, BARRACKS, 600, 0);

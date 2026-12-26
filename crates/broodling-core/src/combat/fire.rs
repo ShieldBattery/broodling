@@ -451,7 +451,6 @@ impl Game {
         if self.units[t].flingy.hp == 0 {
             return;
         }
-        self.event_damage(t, d, attacker, player, cause);
         if attacker.is_some() {
             self.unit_was_hit(t, attacker, reveal);
         }
@@ -461,6 +460,7 @@ impl Game {
         } else {
             d
         };
+        self.event_damage(t, d, attacker, player, cause);
         let hp = self.units[t].flingy.hp;
         if (d as i32) < hp {
             self.units[t].flingy.hp = hp - d as i32;
