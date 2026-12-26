@@ -131,13 +131,15 @@ pub fn parse(args: &[String]) -> Result<(Vec<ReplayFile>, Options), String> {
             "--build-order writes only the build order: drop --units, --detail and --all".into(),
         );
     }
-    // Replays of one name in different folders each get their own file.
-    let mut seen = std::collections::BTreeMap::<String, usize>::new();
+    // Replays of one name in different folders each get their own file, a number added until
+    // the name is free. Names differing only in case are one file on Windows and macOS.
+    let mut taken = std::collections::BTreeSet::<String>::new();
     for r in &mut replays {
-        let n = seen.entry(r.name.clone()).or_default();
-        *n += 1;
-        if *n > 1 {
-            r.name = format!("{}-{n}", r.name);
+        let stem = r.name.clone();
+        let mut n = 1;
+        while !taken.insert(r.name.to_lowercase()) {
+            n += 1;
+            r.name = format!("{stem}-{n}");
         }
     }
     Ok((replays, opts))
@@ -266,4 +268,17 @@ pub fn run(args: &[String]) -> Result<String, String> {
     let mut lines = lines.into_inner().map_err(|e| e.to_string())?;
     lines.sort();
     Ok(lines.into_iter().map(|(_, l)| l + "\n").collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn replays_of_one_name_each_get_a_file_of_their_own() {
+        let args = ["a/x.rep", "b/x.rep", "c/x-2.rep", "d/X.rep"].map(String::from);
+        let (replays, _) = parse(&args).expect("parsed");
+        let names: Vec<&str> = replays.iter().map(|r| r.name.as_str()).collect();
+        assert_eq!(names, ["x", "x-2", "x-2-2", "X-3"]);
+    }
 }
