@@ -2,6 +2,7 @@
 //! reservation, the landing dust, and what it does to the units under it.
 
 use super::lift::{LIFT_SPEED, LIFTOFF};
+use crate::events::{Action, Phase, Refusal, point};
 use crate::finder::Rect;
 use crate::flingy::Target;
 use crate::game::Game;
@@ -46,7 +47,10 @@ impl Game {
                 let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
                 let tx = ((i32::from(target.pos.x) - pw / 2) >> 5) as i16;
                 let tile_y = ((i32::from(target.pos.y) - ph / 2) >> 5) as i16;
-                if self.placement_state(unit, u.player, tx, tile_y, ty, true) != 0 {
+                let code = self.placement_state(unit, u.player, tx, tile_y, ty, true);
+                if code != 0 {
+                    let (action, reason) = (Action::Land(ty.0), Refusal::Placement(code));
+                    self.event_refused(unit, action, point(target.pos), Phase::Arrival, reason);
                     if self.first_queued(unit) == Some(PLACE_ADDON) {
                         self.remove_first_queued(unit, PLACE_ADDON);
                     }

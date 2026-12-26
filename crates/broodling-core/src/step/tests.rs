@@ -1,5 +1,6 @@
 //! The iscript context the unit walks leave behind (`kernel.md` 3.2, 7).
 
+use crate::events::DamageCause;
 use crate::game::{Game, Program};
 use crate::list::Slot;
 use broodling_rules::UnitId;
@@ -76,7 +77,14 @@ fn a_disable_after_the_body_walk_signals_the_walks_last_unit() {
     let (mut a, field, pylon, gateway) = sleeping_tail();
     let mut b = a.clone();
     for g in [&mut a, &mut b] {
-        g.damage_unit(pylon, 0x7fff_ffff, Slot::NONE, 1, false);
+        g.damage_unit(
+            pylon,
+            0x7fff_ffff,
+            Slot::NONE,
+            1,
+            false,
+            DamageCause::Weapon,
+        );
     }
     for frame in 0..3 {
         a.step_frame(&[]);

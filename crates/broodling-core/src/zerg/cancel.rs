@@ -84,6 +84,8 @@ impl Game {
         let u = &self.units[unit];
         let queued = u.build_queue[usize::from(u.current_build_slot) % 5];
         if u.status_flags & status::COMPLETED == 0 && crate::zerg::is_morph_result(queued) {
+            let old = u.unit_id;
+            self.event_canceled(unit, UnitId(queued), Some(old));
             return self.cancel_building_morph(unit, UnitId(queued));
         }
         let (id, player) = (u.unit_id, u.player);
@@ -91,10 +93,13 @@ impl Game {
         self.refund_three_quarters(player, id);
         self.players.scores.drone_returned(player);
         if id.0 != EXTRACTOR {
+            self.event_canceled(unit, id, Some(DRONE));
             return self.cancel_into_drone(unit, id, h);
         }
+        self.event_canceled(unit, id, None);
         let p = self.unit_pos(unit);
         if let Some(drone) = self.create_unit(DRONE, p.x, p.y, player) {
+            self.event_created_by(drone, unit);
             self.complete_unit_without_placement(drone);
             self.set_hp(drone, h);
         }

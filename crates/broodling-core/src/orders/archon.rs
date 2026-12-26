@@ -59,7 +59,7 @@ impl Game {
         } else {
             (0x17, HIGH_TEMPLAR, ARCHON_WARP)
         };
-        if !self.check_tech_use_requirements(tech, player, first) {
+        if !self.command_may_use(tech, player, first, None) {
             return;
         }
         let mut list = [Slot::NONE; crate::select::SELECTION_SIZE];
@@ -198,6 +198,7 @@ impl Game {
         if m.dark {
             self.units[unit].energy = 0x3200;
         }
+        self.event_cause(p, crate::events::Cause::Merged);
         self.kill_without_death_animation(p);
         self.units[unit].status_flags &= !status::CAN_MOVE;
         self.reset_unit_movement(unit);

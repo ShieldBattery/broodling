@@ -256,6 +256,9 @@ impl Game {
         let k = self.units[w].worker;
         let p = usize::from(self.units[w].player);
         let n = u32::from(k.carried_resources);
+        if k.cargo_flags & 0x3 != 0 {
+            self.event_delivered(w, k.cargo_flags & 0x2 == 0, k.carried_resources);
+        }
         let pl = &mut self.players;
         if k.cargo_flags & 0x2 != 0 {
             pl.minerals[p] = pl.minerals[p].wrapping_add(n);

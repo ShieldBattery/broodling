@@ -4,9 +4,9 @@
 //! The report names no replay or player: a replay is referred to by its stable index
 //! (`manifest.rs`), so the output can be shared even when the folder is private.
 
-use crate::names;
 use crate::{ReplayFile, Session};
 use broodling_core::Inexact;
+use broodling_event_schema::v1::OrderType;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -59,7 +59,8 @@ pub fn reason(r: Inexact) -> String {
     match r {
         Inexact::Unsupported(s) => s.to_string(),
         Inexact::Order { site, order: o } => {
-            let name = names::ORDER.get(usize::from(o)).copied().unwrap_or("?");
+            let name = OrderType::try_from(i32::from(o)).map_or("?", |o| o.as_str_name());
+            let name = name.trim_start_matches("ORDER_TYPE_");
             format!("order {o:#04x} {name} ({site})")
         }
         Inexact::PoolExhausted(p) => format!("{p:?} pool exhausted"),

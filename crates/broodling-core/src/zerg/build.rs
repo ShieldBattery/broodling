@@ -1,6 +1,7 @@
 //! Zerg construction (`construction.md` 1.5.1 to 1.5.4): the Drone's Build, Land and Build
 //! orders, the Drone becoming the building, and the building's Zerg Build Self.
 
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
@@ -102,7 +103,11 @@ impl Game {
     }
 
     /// The failure of state 1: drop a queued Build and go idle.
-    fn drone_land_fail(&mut self, unit: Slot) {
+    fn drone_land_fail(&mut self, unit: Slot, ty: u16, reason: Refusal) {
+        if ty != NO_UNIT {
+            let site = point(self.units[unit].order_target.pos);
+            self.event_refused(unit, Action::Build(ty), site, Phase::Arrival, reason);
+        }
         if self.first_queued(unit) == Some(DRONE_BUILD) {
             let head = self.units[unit].order_queue.head();
             self.remove_queued_order(unit, head);
@@ -123,13 +128,13 @@ impl Game {
             (NO_UNIT, self.placement_state_nothing_queued(unit, target))
         } else {
             let Some(ty) = self.drone_building(unit) else {
-                return self.drone_land_fail(unit);
+                return self.drone_land_fail(unit, NO_UNIT, Refusal::Requirements);
             };
             (ty.0, self.drone_placement(unit, ty, target.x, target.y))
         };
         if ty == EXTRACTOR && r == 1 {
             if placement != 0 {
-                return self.drone_land_fail(unit);
+                return self.drone_land_fail(unit, ty, Refusal::Placement(placement));
             }
             if let Some(geyser) = self.geyser_in_tile(target)
                 && self.units_within(unit, geyser, 32)
@@ -137,12 +142,15 @@ impl Game {
                 return self.drone_onto_geyser(unit, target);
             }
         }
-        if placement != 0 || r == 2 {
-            return self.drone_land_fail(unit);
+        if placement != 0 {
+            return self.drone_land_fail(unit, ty, Refusal::Placement(placement));
+        }
+        if r == 2 {
+            return self.drone_land_fail(unit, ty, Refusal::Stuck);
         }
         let exact = self.units[unit].flingy.exact_position;
         if !crate::orders::position_in_range(exact, target, 128) {
-            return self.drone_land_fail(unit);
+            return self.drone_land_fail(unit, ty, Refusal::OutOfRange);
         }
         // A refused move still lands a Drone already uninterruptible or unbreakable.
         if !self.set_unit_move_target_position(unit, target)
@@ -215,10 +223,19 @@ impl Game {
             return self.drone_back_up(unit);
         };
         let player = self.units[unit].player;
-        if self.drone_placement(unit, ty, pos.x, pos.y) != 0
-            || self.unit_pos(unit) != self.units[unit].order_target.pos
-            || !self.can_afford(player, ty)
-        {
+        let code = self.drone_placement(unit, ty, pos.x, pos.y);
+        let refusal = if code != 0 {
+            Some(Refusal::Placement(code))
+        } else if self.unit_pos(unit) != self.units[unit].order_target.pos {
+            Some(Refusal::Moved)
+        } else if !self.can_afford(player, ty) {
+            Some(self.afford_refusal(player, ty, true))
+        } else {
+            None
+        };
+        if let Some(reason) = refusal {
+            let action = Action::Build(ty.0);
+            self.event_refused(unit, action, point(pos), Phase::Arrival, reason);
             return self.drone_back_up(unit);
         }
         self.spend_unit_cost(player, ty);
@@ -232,6 +249,7 @@ impl Game {
         if ty.0 == EXTRACTOR {
             self.drone_build_extractor(unit, ty);
         } else {
+            self.event_construction(unit, unit, ty);
             self.count_completed(unit, -1, false);
             self.units[unit].status_flags &= !status::COMPLETED;
             self.transform_unit(unit, ty);
@@ -257,6 +275,7 @@ impl Game {
             return self.begin_next_clearing(unit);
         };
         self.add_building_ai(unit, extractor);
+        self.event_construction(unit, extractor, ty);
         self.units[unit].order_flags |= NO_DEATH_ANIMATION;
         self.kill_unit(unit);
         self.init_zerg_building(extractor);
@@ -394,13 +413,17 @@ impl Game {
         }
         let unit = sel[0];
         let in_range = |id: u16| id.wrapping_sub(0x82) <= 0x16;
-        if !in_range(self.units[unit].unit_id.0)
-            || !in_range(t.0)
-            || !self.check_unit_requirements(t, player, unit)
-        {
+        if !in_range(self.units[unit].unit_id.0) || !in_range(t.0) {
             return;
         }
-        if self.prepare_build_unit(unit, t) && self.units[unit].order != BUILDING_MORPH {
+        if !self.check_unit_requirements(t, player, unit) {
+            return self.event_declined(unit, player, Action::Morph(t.0), None, Phase::Command);
+        }
+        if !self.prepare_build_unit(unit, t) {
+            return self.event_unqueued(unit, Action::Morph(t.0), t);
+        }
+        self.event_production_queued(unit, t);
+        if self.units[unit].order != BUILDING_MORPH {
             self.issue_immediate_order_without_target(unit, BUILDING_MORPH);
         }
     }
@@ -413,10 +436,17 @@ impl Game {
         let q = self.drone_building(unit);
         let player = self.units[unit].player;
         let Some(q) = q.filter(|&q| self.can_afford(player, q)) else {
+            if let Some(q) = q
+                && self.events_enabled()
+            {
+                let reason = self.afford_refusal(player, q, true);
+                self.event_production_stalled(unit, q, reason);
+            }
             let idle = OrderId(units::RETURN_TO_IDLE[self.units[unit].unit_id.index()]);
             return self.issue_order_without_target(unit, idle, false);
         };
         self.spend_unit_cost(player, q);
+        self.event_morph_started(unit, q);
         self.units[unit].status_flags &= !status::COMPLETED;
         self.set_buttons(unit, MORPHING_CARD);
         self.switch_construction_image(unit, true);
@@ -506,6 +536,88 @@ mod tests {
                 Inexact::NonStock("a Drone or building order with nothing queued"),
                 "{order:?}"
             );
+        }
+    }
+
+    /// A Drone's building starts where the Drone stands, at the supply that still counts the
+    /// Drone, which leaves the count once it has become the building or, for an Extractor,
+    /// died. An Extractor is a unit of its own, and its geyser takes its id back once it is gone.
+    #[test]
+    fn a_drone_building_starts_where_it_stands_at_the_supply_with_the_drone() {
+        use crate::events::{Cause, Event, EventOptions};
+        const HATCHERY: u16 = 0x83;
+        const GEYSER: u16 = 0xbc;
+        let drain = |g: &mut Game| g.drain_events().map(|r| r.event).collect::<Vec<_>>();
+        // Each Drone stands at its building's center already, its type queued: the order's
+        // last step, without the walk there.
+        for (ty, x, y) in [(HATCHERY, 704, 688), (EXTRACTOR, 320, 288)] {
+            let mut g = game();
+            g.players.minerals[0] = 500;
+            let geyser = g
+                .create_unit(UnitId(GEYSER), 320, 288, 11)
+                .expect("created");
+            g.complete_unit_without_placement(geyser);
+            let drone = g.create_unit(UnitId(DRONE), x, y, 0).expect("created");
+            g.complete_unit_without_placement(drone);
+            let other = g
+                .create_unit(UnitId(DRONE), 1000, 1000, 0)
+                .expect("created");
+            g.complete_unit_without_placement(other);
+            let u = &mut g.units[drone];
+            u.build_queue[usize::from(u.current_build_slot) % 5] = ty;
+            u.order_target.pos = crate::geom::Point::new(x, y);
+            g.enable_events(EventOptions::default());
+            let d = g.event_unit_id(drone).expect("followed");
+            let gy = g.event_unit_id(geyser).expect("followed");
+            g.order_drone_build(drone);
+            g.step_frame(&[]);
+            let all = drain(&mut g);
+            let started = all.iter().find_map(|e| match *e {
+                Event::BuildingStarted {
+                    unit,
+                    builder,
+                    supply,
+                    ..
+                } => Some((unit, builder.id, supply)),
+                _ => None,
+            });
+            let Some((unit, builder, supply)) = started else {
+                panic!("{ty:#x}: {all:?}");
+            };
+            let seen = (unit.unit_type, unit.x, unit.y, builder, supply);
+            assert_eq!(seen, (ty, x, y, d, 4), "{ty:#x}");
+            assert!(
+                !all.iter().any(|e| matches!(e, Event::UnitMorphed { .. })),
+                "{all:?}"
+            );
+            // The Drone leaves the count, an Extractor's with its death on the next step.
+            assert_eq!(g.players.all.supply[0][0], 2, "{ty:#x}");
+            if ty == HATCHERY {
+                assert_eq!(unit.id, d);
+                continue;
+            }
+            assert_ne!(unit.id, gy);
+            assert!(
+                all.iter().any(|e| matches!(e, Event::UnitDied {
+                    unit,
+                    cause: Cause::Consumed,
+                    ..
+                } if unit.id == d)),
+                "{all:?}"
+            );
+            // The Extractor holds the geyser's slot.
+            g.kill_unit(geyser);
+            for _ in 0..30 {
+                g.step_frame(&[]);
+            }
+            let all = drain(&mut g);
+            assert!(
+                all.iter().any(
+                    |e| matches!(e, Event::BuildingDestroyed { unit: gone, .. } if gone.id == unit.id)
+                ),
+                "{all:?}"
+            );
+            assert_eq!(g.event_unit_id(geyser), Some(gy));
         }
     }
 

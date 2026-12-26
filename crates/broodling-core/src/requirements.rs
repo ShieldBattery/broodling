@@ -7,6 +7,7 @@
 //! observable in a computer game. Result -1 against 0 is read by the button UI and, for tech
 //! use, by the Heal and Place Mine order bodies, which take both -1 and 1.
 
+use crate::events::Refusal;
 use crate::game::{Game, Inexact};
 use crate::list::Slot;
 use crate::ruleset::{CurrentUnitRequirement, LogicFix};
@@ -96,6 +97,13 @@ impl Game {
         player: u8,
         unit: Slot,
     ) -> bool {
+        self.order_preamble(order, player, unit).is_none()
+            && self.run_program(&ORDERS, order.index(), Interpreter::Generic, player, unit)
+            && !self.unstarted_morph_refuses(unit)
+    }
+
+    /// The tests of `check_order_requirements` before its program: why they fail, if they do.
+    pub(crate) fn order_preamble(&self, order: OrderId, player: u8, unit: Slot) -> Option<Refusal> {
         let u = &self.units[unit];
         let incomplete_ok = matches!(order.0, 0x27 | 0x28);
         let burrow_ok = u.unit_id.0 == 0x67 || order.0 == 0x76;
@@ -106,17 +114,21 @@ impl Game {
             (0x01 | 0x10 | 0x63 | 0x64 | 0x68, 0x81) | (0x44 | 0x3f, 0x6a) => true,
             _ => false,
         };
-        if order.0 >= 0xbd
-            || u.player != player
-            || (u.status_flags & status::COMPLETED == 0 && !incomplete_ok)
-            || is_disabled(u)
-            || (u.status_flags & status::BURROWED != 0 && !burrow_ok)
-            || busy
-        {
-            return false;
+        if order.0 >= 0xbd {
+            Some(Refusal::WrongUnit)
+        } else if u.player != player {
+            Some(Refusal::NotOwned)
+        } else if u.status_flags & status::COMPLETED == 0 && !incomplete_ok {
+            Some(Refusal::Incomplete)
+        } else if is_disabled(u) {
+            Some(Refusal::Disabled)
+        } else if u.status_flags & status::BURROWED != 0 && !burrow_ok {
+            Some(Refusal::Burrowed)
+        } else if busy {
+            Some(Refusal::Busy)
+        } else {
+            None
         }
-        self.run_program(&ORDERS, order.index(), Interpreter::Generic, player, unit)
-            && !self.unstarted_morph_refuses(unit)
     }
 
     /// `check_tech_use_requirements(tech, player, unit)`: owner, completed, not
@@ -134,21 +146,33 @@ impl Game {
         self.tech_use_result(tech, player, unit) != Checked::Refused
     }
 
-    fn tech_use_result(&mut self, tech: u8, player: u8, unit: Slot) -> Checked {
+    /// The tests of `check_tech_use_requirements` before its program: why they fail, if they do.
+    pub(crate) fn tech_use_preamble(&self, tech: u8, player: u8, unit: Slot) -> Option<Refusal> {
         let u = &self.units[unit];
         let available = self
             .players
             .tech_available
             .get(usize::from(player))
             .and_then(|row| row.get(usize::from(tech)))
-            .is_some_and(|&a| a != 0)
-            || self.cheat(MEDIEVAL_MAN);
-        if u.player != player
-            || u.status_flags & status::COMPLETED == 0
-            || is_disabled(u)
-            || u.status_flags & status::HALLUCINATION != 0
-            || !available
-        {
+            .map(|&a| a != 0);
+        if u.player != player {
+            Some(Refusal::NotOwned)
+        } else if u.status_flags & status::COMPLETED == 0 {
+            Some(Refusal::Incomplete)
+        } else if is_disabled(u) {
+            Some(Refusal::Disabled)
+        } else if u.status_flags & status::HALLUCINATION != 0 {
+            Some(Refusal::Hallucination)
+        } else if available == Some(true) || self.cheat(MEDIEVAL_MAN) {
+            None
+        } else {
+            // No such tech: the unit has none for what was asked, such as a cloak.
+            Some(available.map_or(Refusal::WrongUnit, |_| Refusal::Unavailable))
+        }
+    }
+
+    fn tech_use_result(&mut self, tech: u8, player: u8, unit: Slot) -> Checked {
+        if self.tech_use_preamble(tech, player, unit).is_some() {
             return Checked::Refused;
         }
         let t = usize::from(tech);
@@ -163,7 +187,7 @@ impl Game {
     /// for a unit with a paid morph not yet started, for every caller. The check has run by
     /// then, so the requirement error is what the passing check left. Only a result of 1 is
     /// turned; -1 stays.
-    fn unstarted_morph_refuses(&self, unit: Slot) -> bool {
+    pub(crate) fn unstarted_morph_refuses(&self, unit: Slot) -> bool {
         self.logic_fix(LogicFix::UnstartedMorphRefusesOrders) && self.has_paid_unstarted_morph(unit)
     }
 

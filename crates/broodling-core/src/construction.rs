@@ -4,6 +4,7 @@
 //! Only the result's zero-ness is simulation; the nonzero codes are kept because they are
 //! cheap and make tests readable.
 
+use crate::events::{Action, Phase, Refusal, point};
 use crate::finder::Rect;
 use crate::game::Game;
 use crate::geom::Point;
@@ -458,23 +459,33 @@ impl Game {
             }
             _ => false,
         };
+        let action = if order.0 == 0x47 {
+            Action::Land(ty.0)
+        } else {
+            Action::Build(ty.0)
+        };
+        let site = point(crate::events::building_center(ty, tile.x, tile.y));
         if !allowed {
-            return;
+            return self.event_build_declined(unit, player, order, action, site);
         }
         // `execute_build_command`, whatever the order: placement at the tile, or
         // for an add-on type the builder's own placement at the tile less the add-on position;
         // the order goes to the center of what was placed.
         let owner = self.units[unit].player;
-        if self.placement_state(unit, owner, tile.x, tile.y, ty, false) != 0 {
-            return;
+        let code = self.placement_state(unit, owner, tile.x, tile.y, ty, false);
+        if code != 0 {
+            let reason = Refusal::Placement(code);
+            return self.event_refused(unit, action, site, Phase::Command, reason);
         }
         let at = if rules_flags(ty) & special_ability::ADDON != 0 {
             let i = ty.index().wrapping_sub(units::ADDON_SIZE_FIRST);
             let [ax, ay] = units::ADDON_SIZE.get(i).copied().unwrap_or([0, 0]);
             let (bx, by) = (tile.x - ax / 32, tile.y - ay / 32);
             let b = self.units[unit].unit_id;
-            if self.placement_state(unit, owner, bx, by, b, false) != 0 {
-                return;
+            let code = self.placement_state(unit, owner, bx, by, b, false);
+            if code != 0 {
+                let reason = Refusal::Placement(code);
+                return self.event_refused(unit, action, site, Phase::Command, reason);
             }
             let [pw, ph] = units::PLACEBOX_SIZE[b.index()];
             Point::new(bx * 32 + pw / 2, by * 32 + ph / 2)
@@ -505,7 +516,7 @@ impl Game {
         }
         let owner = self.units[unit].player;
         if !self.can_afford(owner, ty) {
-            return;
+            return self.event_unaffordable(unit, ty, point(at), Phase::Command);
         }
         self.issue_immediate_order(unit, order, target, NO_FOW);
         // `clear_build_queue` also returns the current slot to 0 (as for a Command Center's

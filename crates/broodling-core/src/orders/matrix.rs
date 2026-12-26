@@ -2,6 +2,7 @@
 //! the matrix it applies and the matrix absorbing damage, with the status overlay helpers they
 //! share with the other status effects.
 
+use crate::events::Spell;
 use crate::game::Game;
 use crate::list::Slot;
 use crate::sprite::Placement;
@@ -34,6 +35,8 @@ impl Game {
         // `unit_spend_energy`; prepare checked the energy.
         self.spend_energy(unit, self.tech_energy(usize::from(DEFENSIVE_MATRIX)) << 8);
         let t = self.units[unit].order_target.unit;
+        self.event_spell(unit, Spell::Tech(DEFENSIVE_MATRIX));
+        self.event_tech_hit(t, unit, Spell::Tech(DEFENSIVE_MATRIX));
         self.apply_defensive_matrix(t);
         // The sound has a fixed id and draws nothing.
         let sprite = self.units[unit].flingy.sprite;

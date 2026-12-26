@@ -310,6 +310,7 @@ impl Game {
         let Some(larva) = self.create_unit(LARVA, pos.x, pos.y, player) else {
             return;
         };
+        self.event_created_by(larva, unit);
         self.complete_unit_without_placement(larva);
         self.units[larva].connected = unit;
         self.units.note_ref(unit);

@@ -2,6 +2,7 @@
 //! places the canal's partner, and Enter Nydus Canal (0x2F), which carries a unit through to it.
 //! Both are gated. The link between the two canals is `BuildingFields::nydus_partner` (+0x128).
 
+use crate::events::{Action, Phase, Refusal, point};
 use crate::game::Game;
 use crate::list::Slot;
 use crate::unit::status;
@@ -25,12 +26,16 @@ impl Game {
         let tx = ((i32::from(at.x) - pw / 2) / 32) as i16;
         let ty = ((i32::from(at.y) - ph / 2) / 32) as i16;
         let player = self.units[canal].player;
-        if self.placement_state(canal, player, tx, ty, NYDUS_CANAL, true) != 0 {
+        let code = self.placement_state(canal, player, tx, ty, NYDUS_CANAL, true);
+        if code != 0 {
+            let (action, reason) = (Action::Build(NYDUS_CANAL.0), Refusal::Placement(code));
+            self.event_refused(canal, action, point(at), Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(canal);
         }
         let Some(exit) = self.create_unit(NYDUS_CANAL, at.x, at.y, player) else {
             return self.begin_next_queued_or_idle_order(canal);
         };
+        self.event_construction(canal, exit, NYDUS_CANAL);
         self.switch_construction_image(exit, true);
         let max = self.unit_hit_points(NYDUS_CANAL.index()) as u32;
         self.units[exit].flingy.hp = (max / 10) as i32;

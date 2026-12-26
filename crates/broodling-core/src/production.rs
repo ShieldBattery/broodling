@@ -1,6 +1,7 @@
 //! Training (`production.md` 1.1, 1.3; `commands.md` 4.4): the Train command's reservation and
 //! spend, the build queue, and the producer's secondary order 0x26 with the unit in production.
 
+use crate::events::{Action, Phase, Refusal};
 use crate::game::Game;
 use crate::list::Slot;
 use crate::orders::id as order;
@@ -31,7 +32,7 @@ const ZERG_BIRTH: OrderId = OrderId(0x29);
 const HATCHED: u8 = 4;
 
 /// A type's race index (`unit_type_race_index`): 0 Zerg, 1 Terran, 2 Protoss.
-fn race(id: UnitId) -> Option<usize> {
+pub(crate) fn race(id: UnitId) -> Option<usize> {
     let g = units::STAR_EDIT_GROUP_FLAGS[id.index()];
     [0x1, 0x2, 0x4].iter().position(|&b| g & b != 0)
 }
@@ -133,6 +134,21 @@ impl Game {
         true
     }
 
+    /// [`Self::prepare_build_unit`] failed for `action`: no empty queue slot, or the cost
+    /// (supply only for the queue's head).
+    pub(crate) fn event_unqueued(&mut self, unit: Slot, action: Action, id: UnitId) {
+        if !self.events_enabled() {
+            return;
+        }
+        let u = &self.units[unit];
+        let current = usize::from(u.current_build_slot);
+        let reason = match (0..5).find(|k| u.build_queue[(current + k) % 5] == NO_UNIT) {
+            None => Refusal::QueueFull,
+            Some(k) => self.afford_refusal(u.player, id, k == 0),
+        };
+        self.event_refused(unit, action, None, Phase::Command, reason);
+    }
+
     /// Cancel construction (0x18): the single selected unit, if its owner sent it,
     /// through `cancel_unit`.
     pub(crate) fn command_cancel_construction(&mut self, player: u8) {
@@ -232,6 +248,12 @@ impl Game {
             };
             let p = usize::from(u.player);
             let morph = matches!(u.unit_id.0, COCOON | LURKER_EGG);
+            let back = match u.unit_id.0 {
+                COCOON => Some(UnitId(MUTALISK)),
+                LURKER_EGG => Some(UnitId(HYDRALISK)),
+                _ => None,
+            };
+            self.event_canceled(unit, UnitId(ty as u16), back);
             let (minerals, gas) = (self.unit_minerals(ty), self.unit_gas(ty));
             let pl = &mut self.players;
             pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals));
@@ -252,6 +274,7 @@ impl Game {
         }
         // `refund_unit_cost_to_player`: `(cost * 3) / 4` per resource.
         let (id, p) = (u.unit_id.index(), usize::from(u.player));
+        self.event_canceled(unit, u.unit_id, None);
         let (minerals, gas) = (self.unit_minerals(id), self.unit_gas(id));
         let pl = &mut self.players;
         pl.minerals[p] = pl.minerals[p].wrapping_add(u32::from(minerals) * 3 / 4);
@@ -267,12 +290,13 @@ impl Game {
             return;
         }
         let unit = sel[0];
-        if !self.check_unit_requirements(id, player, unit)
-            || id.0 > 0x69
-            || !self.prepare_build_unit(unit, id)
-        {
-            return;
+        if !self.check_unit_requirements(id, player, unit) || id.0 > 0x69 {
+            return self.event_declined(unit, player, Action::Train(id.0), None, Phase::Command);
         }
+        if !self.prepare_build_unit(unit, id) {
+            return self.event_unqueued(unit, Action::Train(id.0), id);
+        }
+        self.event_production_queued(unit, id);
         self.set_secondary_order(unit, TRAIN);
     }
 
@@ -297,6 +321,7 @@ impl Game {
                 u.secondary_order_state = 1;
             } else {
                 u.secondary_order_state = 2;
+                self.event_production_started(unit, child);
                 self.unit_set_animation(unit, Animation::IsWorking, true);
             }
             return;
@@ -416,11 +441,18 @@ impl Game {
         if k > 4 || t == NO_UNIT {
             return;
         }
-        let child = u.secondary_order_target.unit;
-        if k == 0 && child.is_some() {
-            self.cancel_unit(child);
+        let (child, p) = (u.secondary_order_target.unit, usize::from(u.player));
+        // A unit that had begun is reported canceled as itself; its queue item only if the
+        // unit refuses.
+        let begun = k == 0 && child.is_some();
+        if !begun {
+            self.event_production_canceled(unit, t, k == 0);
+        }
+        if begun {
+            if !self.cancel_unit(child) {
+                self.event_production_canceled(unit, t, true);
+            }
         } else if units::SPECIAL_ABILITY_FLAGS[usize::from(t)] & special_ability::BUILDING == 0 {
-            let p = usize::from(u.player);
             let t = usize::from(t);
             let (minerals, gas) = (self.unit_minerals(t), self.unit_gas(t));
             let pl = &mut self.players;
@@ -459,6 +491,7 @@ impl Game {
         }
         let player = u.player;
         if !self.check_unit_supply(player, id) {
+            self.event_production_stalled(unit, id, Refusal::Supply);
             return Slot::NONE;
         }
         let pos = self.sprites[u.flingy.sprite].pos;

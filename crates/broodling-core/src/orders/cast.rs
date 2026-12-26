@@ -2,6 +2,7 @@
 //! and a bullet.
 
 use crate::combat::circular_distance;
+use crate::events::Refusal;
 use crate::flingy::flags as fl;
 use crate::game::{Game, Inexact};
 use crate::geom::xy_direction;
@@ -32,11 +33,13 @@ impl Game {
             return;
         }
         if self.spell_order_is_invalid(unit) {
+            self.event_cast_refused(unit, Refusal::InvalidTarget);
             self.stop_moving(unit);
             return self.begin_next_queued_or_idle_order(unit);
         }
         let cost = self.order_energy_cost(unit);
         if self.lacks_energy(unit, cost) {
+            self.event_cast_refused(unit, Refusal::Energy);
             return self.begin_next_queued_or_idle_order(unit);
         }
         let s0 = self.units[unit].order_state;
@@ -67,6 +70,7 @@ impl Game {
         }
         if !in_range {
             if self.reached(unit) == 2 {
+                self.event_cast_refused(unit, Refusal::Stuck);
                 self.begin_next_queued_or_idle_order(unit);
             }
             return;

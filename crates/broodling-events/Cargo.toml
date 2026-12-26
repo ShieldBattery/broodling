@@ -1,0 +1,16 @@
+[package]
+name = "broodling-events"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Writes a game's events, build order and state snapshots as records of the event schema"
+
+[lints]
+workspace = true
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+broodling-event-schema = { path = "../broodling-event-schema" }
+broodling-rules = { path = "../broodling-rules" }
+prost-reflect = { version = "0.16.5", default-features = false }

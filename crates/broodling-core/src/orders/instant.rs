@@ -2,6 +2,7 @@
 //! own order body runs before it takes effect.
 
 use crate::combat::circular_distance;
+use crate::events::Refusal;
 use crate::game::Game;
 use crate::geom::{Point, xy_direction};
 use crate::list::Slot;
@@ -21,10 +22,12 @@ impl Game {
     ) -> bool {
         let t = self.units[caster].order_target.unit;
         if t.is_none() || !self.check_tech_targeting(caster, tech, t, self.unit_pos(t)) {
+            self.event_cast_refused(caster, Refusal::InvalidTarget);
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
         if self.lacks_energy(caster, self.tech_energy(usize::from(tech)) << 8) {
+            self.event_cast_refused(caster, Refusal::Energy);
             self.begin_next_queued_or_idle_order(caster);
             return false;
         }
@@ -112,6 +115,7 @@ impl Game {
             return circular_distance(f.facing, dir) <= 5;
         }
         if self.reached(caster) == 2 {
+            self.event_cast_refused(caster, Refusal::Stuck);
             self.stop_moving(caster);
             self.begin_next_queued_or_idle_order(caster);
         } else {

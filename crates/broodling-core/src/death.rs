@@ -130,6 +130,7 @@ impl Game {
 
     /// `unit_death_cleanup`.
     pub(crate) fn unit_death_cleanup(&mut self, unit: Slot) {
+        self.event_unit_died(unit);
         let id = self.units[unit].unit_id;
         let rf = units::SPECIAL_ABILITY_FLAGS[id.index()];
         let completed = self.units[unit].status_flags & status::COMPLETED != 0;
@@ -189,6 +190,7 @@ impl Game {
                     continue;
                 }
                 if !bunker || !self.try_unload_unit(p) {
+                    self.event_dies_with(p);
                     self.kill_unit(p);
                 }
             }

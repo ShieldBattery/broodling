@@ -5,6 +5,7 @@
 //! and Feedback's hit.
 
 use super::fire::Hit;
+use crate::events::DamageCause;
 use crate::finder::Rect;
 use crate::game::Game;
 use crate::geom::Point;
@@ -77,6 +78,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             return self.kill_unit(t);
         }
@@ -97,6 +99,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         self.units[t].parasites |= (1u32 << (u32::from(b.player) % 32)) as u8;
         if b.parent.is_some() {
             self.ai_unit_was_hit(t, b.parent, false, false);
@@ -110,6 +113,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         self.apply_irradiate(t, b.parent, b.player);
     }
 
@@ -271,6 +275,7 @@ impl Game {
             if u == source || (source.is_some() && u == source_sub) {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             if self.units[u].status_flags & status::HALLUCINATION != 0 {
                 self.kill_unit(u);
             } else if self.units[u].effects.stasis == 0 {
@@ -304,6 +309,7 @@ impl Game {
         let Some(s) = self.create_unit(id, p.x, p.y, 11) else {
             return;
         };
+        self.event_created_by(s, self.bullets[bullet].parent);
         self.units[s].status_flags |= status::NO_COLLIDE;
         let sprite = self.units[s].flingy.sprite;
         self.set_sprite_elevation(sprite, 0xb);
@@ -326,6 +332,7 @@ impl Game {
         if self.removed_or_dying(caster) || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         if self.units[t].status_flags & status::HALLUCINATION == 0 {
             let tp = self.unit_pos(t);
             let mut p = Point::new(tp.x.wrapping_sub(2), tp.y.wrapping_sub(2));
@@ -349,6 +356,7 @@ impl Game {
                 let player = self.units[caster].player;
                 // A failure shows an error to the caster's player and nothing else.
                 if let Some(u) = self.create_unit(BROODLING, at.x, at.y, player) {
+                    self.event_created_by(u, caster);
                     self.complete_unit_without_placement(u);
                     self.shorten_death_timer(u, BROODLING_TIMER);
                     // A caster with AI hands each Broodling to its AI as one it trained.
@@ -361,6 +369,7 @@ impl Game {
         }
         let player = self.units[caster].player;
         self.record_unit_death(t, player);
+        self.event_killed_by(t, caster, player);
         self.kill_unit(t);
         self.increment_kills(caster);
     }
@@ -387,6 +396,7 @@ impl Game {
             {
                 continue;
             }
+            self.event_spell_hit(u, bullet);
             self.apply_plague(u);
             if source.is_some() {
                 self.unit_was_hit(u, source, true);
@@ -427,7 +437,7 @@ impl Game {
         let amount = (u32::from(self.weapon_damage(PLAGUE)) << 8) / PLAGUE_DIVISOR;
         let u = &self.units[unit];
         if u.status_flags & status::INVINCIBLE == 0 && u.flingy.hp > amount as i32 {
-            self.damage_unit(unit, amount, Slot::NONE, 0xff, true);
+            self.damage_unit(unit, amount, Slot::NONE, 0xff, true, DamageCause::Plague);
         }
         if self.units[unit].effects.plague == 0 {
             self.expire_plague(unit);
@@ -449,6 +459,7 @@ impl Game {
         if t.is_none() || self.removed_or_dying(t) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             return self.kill_unit(t);
         }
@@ -498,8 +509,11 @@ impl Game {
         if !self.check_tech_targeting(caster, CONSUME, t, p) {
             return;
         }
+        self.event_spell_hit(t, bullet);
         let player = self.units[caster].player;
         self.record_unit_death(t, player);
+        self.event_killed_by(t, caster, player);
+        self.event_cause(t, crate::events::Cause::Consumed);
         self.kill_unit(t);
         if self.units[t].status_flags & status::HALLUCINATION != 0 {
             return;

@@ -58,10 +58,11 @@ impl Game {
         }
         let tech = orders::TECH.get(order.index()).copied().unwrap_or(NO_TECH);
         for &unit in &sel[..n] {
+            let at = Some(Target { pos, unit: target });
             let passed = if tech != NO_TECH {
-                self.check_tech_use_requirements(tech, player, unit)
+                self.command_may_use(tech, player, unit, at)
             } else {
-                self.check_order_requirements(order, player, unit)
+                self.command_may_order(order, player, unit, at)
             };
             if !passed {
                 continue;

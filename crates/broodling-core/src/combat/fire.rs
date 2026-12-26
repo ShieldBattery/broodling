@@ -6,6 +6,7 @@
 //! to an enemy attacker's kill count.
 
 use super::NO_WEAPON;
+use crate::events::{DamageCause, Refusal, Spell};
 use crate::finder::Rect;
 use crate::game::{Game, Inexact};
 use crate::geom::{DIRECTION_VECTORS, Point};
@@ -57,6 +58,7 @@ impl Game {
         if w >= NO_WEAPON {
             return;
         }
+        self.event_attack(unit, w);
         let times = if weapons::PROJECTILE_COUNT[usize::from(w)] == 2 {
             2
         } else {
@@ -73,9 +75,13 @@ impl Game {
     pub(crate) fn cast_spell(&mut self, unit: Slot) {
         let order = self.units[unit].order.index();
         let w = orders::WEAPON[order];
-        if w >= NO_WEAPON || self.spell_order_is_invalid(unit) {
+        if w >= NO_WEAPON {
             return;
         }
+        if self.spell_order_is_invalid(unit) {
+            return self.event_cast_refused(unit, Refusal::InvalidTarget);
+        }
+        self.event_spell(unit, Spell::Weapon(w));
         let times = if weapons::PROJECTILE_COUNT[usize::from(w)] == 2 {
             2
         } else {
@@ -272,6 +278,10 @@ impl Game {
         } else {
             units::GROUND_WEAPON[u.unit_id.index()]
         };
+        if usize::from(w) < weapons::COUNT {
+            self.event_attack(unit, w);
+        }
+        let u = &self.units[unit];
         if u.status_flags & status::HALLUCINATION != 0 {
             let facing = u.flingy.facing;
             return self.hallucination_hit(t, w, facing, unit);
@@ -348,7 +358,8 @@ impl Game {
         if s == 0 && d < 0x80 {
             d = 0x80;
         }
-        self.damage_unit(t, d, attacker, player, w != 0x22);
+        self.event_hit(w, s);
+        self.damage_unit(t, d, attacker, player, w != 0x22, DamageCause::Weapon);
         if s != 0 {
             let u = &mut self.units[t];
             u.shields -= s as i32;
@@ -434,6 +445,7 @@ impl Game {
         attacker: Slot,
         player: u8,
         reveal: bool,
+        cause: DamageCause,
     ) {
         self.wake_unit(t);
         if self.units[t].flingy.hp == 0 {
@@ -448,6 +460,7 @@ impl Game {
         } else {
             d
         };
+        self.event_damage(t, d, attacker, player, cause);
         let hp = self.units[t].flingy.hp;
         if (d as i32) < hp {
             self.units[t].flingy.hp = hp - d as i32;
@@ -466,12 +479,14 @@ impl Game {
             for i in 0..8 {
                 let p = self.passenger(t, i);
                 if p.is_some() && self.units[p].order.0 != 0 {
+                    self.event_killed_by(p, attacker, player);
                     self.kill_unit(p);
                     self.record_unit_death(p, player);
                 }
             }
         }
         self.units[t].flingy.hp = 0;
+        self.event_killed_by(t, attacker, player);
         self.kill_unit(t);
         self.record_unit_death(t, player);
         if attacker.is_some() && self.units_are_enemies(attacker, t) {

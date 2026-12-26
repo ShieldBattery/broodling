@@ -21,6 +21,7 @@ impl Game {
     /// larva weights, gather links).
     pub(crate) fn transform_unit(&mut self, unit: Slot, to: UnitId) {
         self.wake_unit(unit);
+        self.event_unit_morphed(unit, to);
         let hidden = self.sprite_hidden(unit);
         if !hidden {
             self.end_collision_tracking(unit);
@@ -274,6 +275,7 @@ impl Game {
         self.units[unit].status_flags &= !status::COMPLETED;
         let geyser = UnitId(VESPENE_GEYSER);
         self.transform_unit(unit, geyser);
+        self.event_geyser_restored(unit);
         let hp = self.unit_hit_points(geyser.index());
         let u = &mut self.units[unit];
         u.order = broodling_rules::OrderId(units::HUMAN_AI_IDLE[geyser.index()]);

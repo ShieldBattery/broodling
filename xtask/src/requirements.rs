@@ -323,7 +323,7 @@ fn decode(stream: &Stream, words: &[u16]) -> Result<Vec<Record>, String> {
             let word = *words
                 .get(pos)
                 .ok_or_else(|| fail(format!("record {id:#x} not terminated")))?;
-            let (_, kind) = variant(word).map_err(&fail)?;
+            let (_, kind) = variant(word).map_err(fail)?;
             let at = pos;
             pos += 1;
             let operand = match kind {

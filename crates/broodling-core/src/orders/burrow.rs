@@ -34,7 +34,7 @@ impl Game {
             {
                 continue;
             }
-            if self.check_tech_use_requirements(BURROWING_TECH, player, unit) {
+            if self.command_may_use(BURROWING_TECH, player, unit, None) {
                 self.issue_or_queue_without_target(unit, BURROW, queued);
             }
         }
@@ -47,7 +47,7 @@ impl Game {
         for &unit in &sel[..n] {
             let id = self.units[unit].unit_id;
             if units::SPECIAL_ABILITY_FLAGS[id.index()] & special_ability::BURROWABLE != 0
-                && self.check_tech_use_requirements(BURROWING_TECH, player, unit)
+                && self.command_may_use(BURROWING_TECH, player, unit, None)
             {
                 self.begin_unburrow(unit);
             }

@@ -2,6 +2,7 @@
 //! building's Build Self and the SCV's Constructing loop with its wander and its draws.
 
 use super::{QueuedOrder, id};
+use crate::events::{Action, Phase, Refusal, point};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::geom::{Point, approximate_distance, xy_direction};
@@ -54,7 +55,16 @@ impl Game {
         }
         match self.reached(scv) {
             0 => {}
-            2 => self.begin_next_queued_or_idle_order(scv),
+            2 => {
+                let u = &self.units[scv];
+                let (ty, site) = (
+                    UnitId(u.build_queue[usize::from(u.current_build_slot)]),
+                    u.order_target.pos,
+                );
+                let action = Action::Build(ty.0);
+                self.event_refused(scv, action, point(site), Phase::Arrival, Refusal::Stuck);
+                self.begin_next_queued_or_idle_order(scv)
+            }
             _ => self.scv_arrived(scv),
         }
     }
@@ -65,15 +75,22 @@ impl Game {
         let target = u.order_target.pos;
         let player = u.player;
         let ty = UnitId(u.build_queue[usize::from(u.current_build_slot)]);
-        if !position_in_range(u.flingy.exact_position, target, 128)
-            || !self.can_afford_queued(player, ty)
-        {
+        let (action, site) = (Action::Build(ty.0), point(target));
+        if !position_in_range(u.flingy.exact_position, target, 128) {
+            self.event_refused(scv, action, site, Phase::Arrival, Refusal::OutOfRange);
+            return self.begin_next_queued_or_idle_order(scv);
+        }
+        if !self.can_afford_queued(player, ty) {
+            self.event_unaffordable(scv, ty, site, Phase::Arrival);
             return self.begin_next_queued_or_idle_order(scv);
         }
         let [pw, ph] = units::PLACEBOX_SIZE[ty.index()].map(i32::from);
         let tx = ((i32::from(target.x) - pw / 2) / 32) as i16;
         let ty_tile = ((i32::from(target.y) - ph / 2) / 32) as i16;
-        if self.placement_state(scv, player, tx, ty_tile, ty, true) != 0 {
+        let code = self.placement_state(scv, player, tx, ty_tile, ty, true);
+        if code != 0 {
+            let reason = Refusal::Placement(code);
+            self.event_refused(scv, action, site, Phase::Arrival, reason);
             return self.begin_next_queued_or_idle_order(scv);
         }
         self.spend_unit_cost(player, ty);
@@ -100,6 +117,7 @@ impl Game {
         };
         self.units[b].connected = scv;
         self.units.note_ref(scv);
+        self.event_construction(scv, b, ty);
         let u = &mut self.units[scv];
         u.order = CONSTRUCTING;
         u.order_state = 3;

@@ -6,6 +6,7 @@ use super::NO_FOW;
 use super::build::position_in_range;
 use crate::combat::can_be_infested;
 use crate::death::SELF_DESTRUCTED;
+use crate::events::{Refusal, Spell};
 use crate::flingy::Target;
 use crate::game::Game;
 use crate::list::Slot;
@@ -14,6 +15,7 @@ use broodling_rules::generated::{units, weapons};
 use broodling_rules::iscript::Animation;
 use broodling_rules::{ImageId, OrderId, UnitId};
 
+const INFESTATION: u8 = 0x0c;
 const INFEST_INSIDE: OrderId = OrderId(0x1d);
 const BEING_INFESTED: OrderId = OrderId(0x0f);
 const MOVE: OrderId = OrderId(0x06);
@@ -33,6 +35,7 @@ impl Game {
         match self.units[q].order_state {
             0 => {
                 if !self.infestable(t) {
+                    self.event_cast_refused(q, Refusal::InvalidTarget);
                     return self.begin_next_queued_or_idle_order(q);
                 }
                 if self.set_unit_move_target_unit(q, t) {
@@ -48,6 +51,12 @@ impl Game {
                     return;
                 }
                 if !self.infestable(t) || r == 2 {
+                    let reason = if r == 2 {
+                        Refusal::Stuck
+                    } else {
+                        Refusal::InvalidTarget
+                    };
+                    self.event_cast_refused(q, reason);
                     return self.begin_next_queued_or_idle_order(q);
                 }
                 self.issue_targeting_unit(q, INFEST_INSIDE, t);
@@ -66,6 +75,7 @@ impl Game {
                     self.stop_moving_and_reset_target_waypoint(q);
                     return self.leave_infestation(q);
                 }
+                self.event_spell(q, Spell::Tech(INFESTATION));
                 self.hide_unit(q);
                 // After hiding, so the Command Center's reference to her survives.
                 self.issue_targeting_unit(t, BEING_INFESTED, q);
@@ -118,6 +128,7 @@ impl Game {
         let t = u.remaining_build_time;
         u.remaining_build_time = t.wrapping_sub(1);
         if t == 0 {
+            self.event_tech_hit(cc, q, Spell::Tech(INFESTATION));
             self.complete_infestation(cc, self.units[q].player);
         }
     }
