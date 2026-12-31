@@ -1,0 +1,62 @@
+// The package as Node imports it, and the measurements that are kept by base: they have to agree
+// with each other, and with the native build, whose rates `broodling-survey/tests/best.rs` pins.
+//
+// Run `pnpm run build` first. Without the Maps folder (`BROODLING_MAPS`, else the standard
+// install) the map test is skipped, unless `BROODLING_REQUIRE_MAPS=1`.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { test } from 'node:test'
+import init, { MapSurvey, resultsVersion } from 'broodling-wasm'
+
+const mapsDir = process.env.BROODLING_MAPS ?? 'C:/Program Files (x86)/StarCraft/Maps'
+const mapPath = path.join(mapsDir, 'ladder/2024Season1/(4)Fighting_Spirit_1.3.scx')
+const skip = !fs.existsSync(mapsDir)
+if (skip) {
+  const notice = `not checked: no maps folder ${mapsDir}; set BROODLING_MAPS to the install's Maps folder`
+  assert.notEqual(process.env.BROODLING_REQUIRE_MAPS, '1', notice)
+  console.error(notice)
+}
+
+test('the package is ready once imported', async () => {
+  assert.ok(resultsVersion() >= 1)
+  assert.throws(() => new MapSurvey(new Uint8Array([1, 2, 3])), /not a readable map/)
+  await init()
+  assert.ok(resultsVersion() >= 1)
+})
+
+test('what is kept by base', { skip }, async t => {
+  const survey = new MapSurvey(fs.readFileSync(mapPath))
+  t.after(() => survey.free())
+  const best = (...args) => JSON.parse(survey.bestJson(...args))
+
+  await t.test('the rates are the native build’s', () => {
+    const { spots, ...rates } = best(0, 'terran', 2)
+    assert.deepEqual(rates, { straight: 62.657, best: 64.774 })
+    assert.ok(spots.length > 0)
+    assert.deepEqual(best(0, 'terran', 0), { straight: 65.097, best: 65.097, spots: [] })
+    assert.equal(JSON.parse(survey.gasJson(0, 'terran', 0, 3, true)).per_minute, 305.594)
+  })
+
+  await t.test('a result’s own spots give it again', () => {
+    const found = best(0, 'zerg', 0)
+    assert.ok(found.best > found.straight)
+    const again = survey.bestFromJson(0, 'zerg', 0, Uint16Array.from(found.spots.flat()))
+    assert.deepEqual(JSON.parse(again), found)
+    const none = JSON.parse(survey.bestFromJson(0, 'zerg', 0, new Uint16Array()))
+    assert.deepEqual(none, { straight: found.straight, best: found.straight, spots: [] })
+  })
+
+  await t.test('every base has its own identity, the same each time', () => {
+    const bases = JSON.parse(survey.basesJson())
+    const identities = bases.map((_, i) => Buffer.from(survey.baseIdentity(i)).toString('base64'))
+    assert.equal(new Set(identities).size, bases.length)
+    assert.equal(Buffer.from(survey.baseIdentity(0)).toString('base64'), identities[0])
+  })
+
+  await t.test('bad arguments throw', () => {
+    assert.throws(() => survey.bestJson(0, 'terran', 99), /out of range/)
+    assert.throws(() => survey.bestFromJson(0, 'terran', 0, Uint16Array.of(1)), /by turns/)
+    assert.throws(() => survey.baseIdentity(99), /out of range/)
+  })
+})

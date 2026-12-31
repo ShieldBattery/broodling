@@ -21,6 +21,7 @@
 //! // Each worker answers jobs like these (all indices count from 0):
 //! const patch = JSON.parse(survey.patchJson(0, "terran", 3, "both")); // or null
 //! const quick = JSON.parse(survey.patchJson(0, "terran", 3, "none", false)); // no setup
+//! const best = JSON.parse(survey.bestJson(0, "terran", 3)); // {straight, best, spots} or null
 //! const income = JSON.parse(survey.incomeJson(0, "terran", 18));      // {workers, per_minute}
 //! const gas = JSON.parse(survey.gasJson(0, "terran", 0, 3));          // {workers, per_minute}
 //!
@@ -59,6 +60,13 @@ fn report_panics() {
 
 fn js_error(message: String) -> JsError {
     JsError::new(&message)
+}
+
+/// The version of what `bestJson`, `bestFromJson` and `gasJson` measure. Results of different
+/// versions are not to be compared or mixed.
+#[wasm_bindgen(js_name = resultsVersion)]
+pub fn results_version() -> u32 {
+    broodling_survey::best::VERSION
 }
 
 /// A map, read once, that measurements are asked of.
@@ -134,6 +142,40 @@ impl MapSurvey {
             .map_err(js_error)
     }
 
+    /// What one worker left alone on a patch brings in, sent straight from below the town hall and
+    /// from the best spot, as `{"straight":…,"best":…,"spots":[[x,y],…]}`, or `null` when the
+    /// worker made no two deposits. `spots` are all the points tried that give the best rate, and
+    /// none where the spot makes no difference. The base is measured alone, without what stands
+    /// elsewhere on the map, so bases of the same `baseIdentity` give the same.
+    #[wasm_bindgen(js_name = bestJson)]
+    pub fn best_json(&mut self, base: u32, race: &str, patch: u32) -> Result<String, JsError> {
+        self.session
+            .best_json(base, race, patch, None)
+            .map_err(js_error)
+    }
+
+    /// `bestJson`, trying only `spots`: x and y by turns. The spots of a result give that same
+    /// result, far sooner than the search does, so this checks one.
+    #[wasm_bindgen(js_name = bestFromJson)]
+    pub fn best_from_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        spots: &[u16],
+    ) -> Result<String, JsError> {
+        self.session
+            .best_json(base, race, patch, Some(spots))
+            .map_err(js_error)
+    }
+
+    /// The bytes that tell a base from every other base of any map, to keep a digest of with
+    /// what was measured there. Two versions of a map that leave the base alone give the same.
+    #[wasm_bindgen(js_name = baseIdentity)]
+    pub fn base_identity(&self, base: u32) -> Result<Vec<u8>, JsError> {
+        self.session.base_identity(base).map_err(js_error)
+    }
+
     /// The minerals a minute of `workers` workers mining a base, as `{"workers":…,"per_minute":…}`
     /// averaged over the command line's seeds.
     #[wasm_bindgen(js_name = incomeJson)]
@@ -144,6 +186,8 @@ impl MapSurvey {
     }
 
     /// The gas a minute of `workers` workers at one geyser, as `{"workers":…,"per_minute":…}`.
+    /// With `alone`, it is measured on the base alone, as `bestJson` measures, and so belongs to
+    /// the base's identity.
     #[wasm_bindgen(js_name = gasJson)]
     pub fn gas_json(
         &self,
@@ -151,9 +195,10 @@ impl MapSurvey {
         race: &str,
         geyser: u32,
         workers: u32,
+        alone: Option<bool>,
     ) -> Result<String, JsError> {
         self.session
-            .gas_json(base, race, geyser, workers)
+            .gas_json(base, race, geyser, workers, alone.unwrap_or(false))
             .map_err(js_error)
     }
 

@@ -3,6 +3,7 @@
 
 use std::fmt::Write as _;
 
+use crate::best::BestRate;
 use crate::mining::{Income, PatchRate, PatchRates};
 use crate::setup::{PathSpeed, Setup};
 use crate::survey::{BaseSurvey, RaceSurvey, Survey};
@@ -102,6 +103,19 @@ pub fn patch_rates(p: &Option<PatchRates>) -> String {
             p.setup.as_ref().map_or("null".to_owned(), setup)
         ),
     }
+}
+
+/// One patch's best rate as `{"straight":…,"best":…,"spots":[[x,y],…]}`, or `null` when it could
+/// not be measured.
+pub fn best_rate(b: &Option<BestRate>) -> String {
+    b.as_ref().map_or("null".to_owned(), |b| {
+        format!(
+            "{{\"straight\":{},\"best\":{},\"spots\":{}}}",
+            float(b.straight),
+            float(b.best),
+            list(b.spots.iter().map(|(x, y)| format!("[{x},{y}]")))
+        )
+    })
 }
 
 /// One point of an income curve.

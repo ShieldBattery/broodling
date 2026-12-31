@@ -474,6 +474,14 @@ impl SurveyMap {
 }
 
 impl Field {
+    /// Puts this field where `src` is: one of the two is a copy of the other, played on or not.
+    /// It is far cheaper than a new copy, which allocates a whole game.
+    pub fn copy_from(&mut self, src: &Self) {
+        self.game.copy_from(&src.game);
+        self.log.clone_from(&src.log);
+        self.plan.clone_from(&src.plan);
+    }
+
     /// Steps one frame with `actions` given first, and records them.
     pub fn step(&mut self, actions: &[Action]) {
         let frame = self.game.frame;

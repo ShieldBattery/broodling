@@ -1,11 +1,15 @@
 # broodling-wasm
 
-Browser bindings for [`broodling-survey`](../broodling-survey): how fast each base of a map
+Bindings for [`broodling-survey`](../broodling-survey): how fast each base of a map
 mines, measured by playing it in the engine. A page drops a map file in, lists the bases, and
 asks for the measurements one small job at a time. Run a pool of Web Workers, each with its own
 `MapSurvey` of the same map, and hand them the jobs.
 
-Every measurement returns the JSON that `broodling-survey --json` writes for the same thing.
+In a browser the package's default export initializes it. In Node, `node-entry.js` is what an
+import of the package gives: the same build, already initialized. Run it in worker threads.
+
+Every measurement of the report returns the JSON that `broodling-survey --json` writes for the
+same thing.
 
 ## Build
 
@@ -34,7 +38,11 @@ All indices count from 0. `race` is `"terran" | "protoss" | "zerg"`; `boost` is
 | `terrain(scale)` | The same image without the dots of units, resources and start locations. |
 | `patchJson(base, race, patch, boost, setup?)` | `{"plain":…,"return_cargo":…,"both":…,"setup":…}`, or `null` if the worker made no two deposits. The setup is measured unless `setup` is `false` (then `"setup":null`, as with `--setup off`); it holds `trips`, `frames_per_trip`, `per_minute`, `move_to` (`[x,y]` or `null`), `cost` (`{"late":…,"ahead_from":…}`, or `null` with no move) and `paths`, the patch's speeds fastest first, each `{"frames_per_trip":…,"points":…}`. |
 | `incomeJson(base, race, workers)` | `{"workers":…,"per_minute":…}`, averaged over the default seeds. |
-| `gasJson(base, race, geyser, workers)` | `{"workers":…,"per_minute":…}`. |
+| `gasJson(base, race, geyser, workers, alone?)` | `{"workers":…,"per_minute":…}`. With `alone` it is measured the way `bestJson` measures. |
+| `bestJson(base, race, patch)` | `{"straight":…,"best":…,"spots":[[x,y],…]}`, minerals a minute, or `null` if the worker made no two deposits: one worker left alone, sent straight from below the town hall and from the best spot, with every spot that gives the best rate (none where the spot makes no difference). The base is measured alone (`docs/survey.md` 4). |
+| `bestFromJson(base, race, patch, spots)` | The same, trying only `spots`, a `Uint16Array` of x and y by turns. A result's own spots give that result again, far sooner than the search. |
+| `baseIdentity(base)` | Bytes (`Uint8Array`, tens of kilobytes) that are the same for two bases, of one map or two, that measure the same with `bestJson` and `gasJson(…, true)`. Keep a digest of them. |
+| `resultsVersion()` | A function of the module: the version of what those two measure. Raised when a change can alter a result. |
 | `patchReplay(base, race, patch, boost)` | A replay file (`Uint8Array`) of that patch's run. |
 | `setupReplay(base, race, patch)` | A replay file of that patch's setup: the worker moved to the setup's point first, where it has one. |
 | `workersReplay(base, race, workers, frames)` | A replay file of `workers` workers left alone for `frames` frames. |

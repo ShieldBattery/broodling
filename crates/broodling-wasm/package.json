@@ -4,8 +4,15 @@
   "private": true,
   "type": "module",
   "description": "WebAssembly bindings for surveying how a map's bases mine",
-  "main": "./pkg/broodling_wasm.js",
+  "main": "./node-entry.js",
   "types": "./pkg/broodling_wasm.d.ts",
+  "exports": {
+    ".": {
+      "types": "./pkg/broodling_wasm.d.ts",
+      "node": "./node-entry.js",
+      "default": "./pkg/broodling_wasm.js"
+    }
+  },
   "engines": {
     "node": ">=22.12.0"
   },

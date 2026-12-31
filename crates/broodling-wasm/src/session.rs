@@ -1,6 +1,9 @@
 //! The plain Rust behind the bindings: every function takes and returns ordinary values and
 //! reports a failure as a `String`, so it can be tested natively.
 
+use std::borrow::Cow;
+
+use broodling_survey::best::{best_rate, best_rate_from};
 use broodling_survey::json;
 use broodling_survey::map::{Base, SurveyMap};
 use broodling_survey::mining::{Boost, PatchRates};
@@ -25,8 +28,9 @@ pub struct Session {
     file: Vec<u8>,
     map: SurveyMap,
     bases: Vec<Base>,
-    /// The field of the last patch call, with the base and race it is for.
-    patch_field: Option<((usize, Race), Field)>,
+    /// The field of the last patch call, with the base and race it is for and whether it is of the
+    /// base alone.
+    patch_field: Option<((usize, Race, bool), Field)>,
 }
 
 /// A race by the name the API uses.
@@ -62,6 +66,15 @@ fn worker_count(workers: u32) -> Result<usize, String> {
     match usize::try_from(workers) {
         Ok(n) if n > 0 && n <= usize::from(u16::MAX) => Ok(n),
         _ => Err(format!("{workers} workers is not a count of workers")),
+    }
+}
+
+/// Points given as x and y by turns.
+fn spot_list(flat: &[u16]) -> Result<Vec<(u16, u16)>, String> {
+    let (pairs, rest) = flat.as_chunks::<2>();
+    match rest {
+        [] => Ok(pairs.iter().map(|&[x, y]| (x, y)).collect()),
+        _ => Err(format!("{} numbers are not x and y by turns", flat.len())),
     }
 }
 
@@ -166,26 +179,70 @@ impl Session {
         boost: &str,
         with_setup: bool,
     ) -> Result<String, String> {
-        let race = parse_race(race)?;
         let boost = parse_boost(boost)?;
+        let (field, patch) = self.patch_field(base, race, patch, false)?;
+        let rates: Option<PatchRates> =
+            broodling_survey::mining::patch_rates(field, patch, boost, with_setup);
+        Ok(json::patch_rates(&rates))
+    }
+
+    /// The one-worker field of a base and race, on the map or on the base `alone`
+    /// ([`SurveyMap::alone`]), kept for the next call at the same ones, and `patch` as an index
+    /// into its patches.
+    fn patch_field(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        alone: bool,
+    ) -> Result<(&Field, u16), String> {
+        let race = parse_race(race)?;
         let base_index = index("base", base, self.bases.len())?;
         let patch = index("patch", patch, self.bases[base_index].minerals.len())?;
-        let key = (base_index, race);
+        // A base's patches are far fewer than `u16::MAX`.
+        let patch = u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?;
+        let key = (base_index, race, alone);
         if self.patch_field.as_ref().is_none_or(|(k, _)| *k != key) {
             let seeds = Options::default().seeds;
-            let field = patch_field(&self.map, &self.bases[base_index], race, &seeds)
+            let base = &self.bases[base_index];
+            let field = patch_field(&self.map_for(base, alone), base, race, &seeds)
                 .map_err(|e| e.to_string())?;
             self.patch_field = Some((key, field));
         }
         let (_, field) = self.patch_field.as_ref().expect("the field was just made");
-        // Checked above: a base's patches are far fewer than `u16::MAX`.
-        let rates: Option<PatchRates> = broodling_survey::mining::patch_rates(
-            field,
-            u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?,
-            boost,
-            with_setup,
-        );
-        Ok(json::patch_rates(&rates))
+        Ok((field, patch))
+    }
+
+    /// The map to measure `base` on: as it is, or with the base `alone`.
+    fn map_for(&self, base: &Base, alone: bool) -> Cow<'_, SurveyMap> {
+        match alone {
+            true => Cow::Owned(self.map.alone(base)),
+            false => Cow::Borrowed(&self.map),
+        }
+    }
+
+    /// One patch's best rate and the spots that give it, measured on the base alone, as a JSON
+    /// object ([`json::best_rate`]), or `null` when the worker made no two deposits. With `spots`, x and
+    /// y by turns, only those are tried.
+    pub fn best_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        spots: Option<&[u16]>,
+    ) -> Result<String, String> {
+        let spots = spots.map(spot_list).transpose()?;
+        let (field, patch) = self.patch_field(base, race, patch, true)?;
+        let best = match spots {
+            Some(spots) => best_rate_from(field, patch, &spots),
+            None => best_rate(field, patch),
+        };
+        Ok(json::best_rate(&best))
+    }
+
+    /// The bytes that tell a base from every other base of any map.
+    pub fn base_identity(&self, base: u32) -> Result<Vec<u8>, String> {
+        Ok(self.map.base_identity(self.base(base)?))
     }
 
     /// The minerals a minute of `workers` workers as the survey JSON's income object, averaged
@@ -202,13 +259,14 @@ impl Session {
     }
 
     /// The gas a minute of `workers` workers at geyser `geyser` as the survey JSON's income
-    /// object.
+    /// object, on the map or on the base `alone`.
     pub fn gas_json(
         &self,
         base: u32,
         race: &str,
         geyser: u32,
         workers: u32,
+        alone: bool,
     ) -> Result<String, String> {
         let race = parse_race(race)?;
         let base_index = index("base", base, self.bases.len())?;
@@ -217,7 +275,7 @@ impl Session {
         let workers = worker_count(workers)?;
         let seeds = Options::default().seeds;
         let point = geyser_income(
-            &self.map,
+            &self.map_for(base, alone),
             base,
             race,
             u16::try_from(geyser).map_err(|_| "geyser out of range".to_owned())?,
@@ -307,6 +365,13 @@ mod tests {
         assert!(worker_count(0).is_err());
         assert!(worker_count(70_000).is_err());
         assert_eq!(worker_count(18), Ok(18));
+    }
+
+    #[test]
+    fn spots_are_pairs() {
+        assert_eq!(spot_list(&[]), Ok(vec![]));
+        assert_eq!(spot_list(&[1, 2, 3, 4]), Ok(vec![(1, 2), (3, 4)]));
+        assert!(spot_list(&[1, 2, 3]).is_err());
     }
 
     #[test]
