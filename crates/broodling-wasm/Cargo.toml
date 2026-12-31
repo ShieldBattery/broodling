@@ -9,6 +9,11 @@ description = "wasm-bindgen bindings for surveying how a map's bases mine, in th
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+# `wasm-opt` 117, the one wasm-pack downloads, crashes at its default level on what Rust 1.98
+# generates (its `precompute` pass, `child not found in parent`).
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-O1"]
+
 # The workspace forbids `unsafe_code`, and `forbid` cannot be lifted for the code that
 # `#[wasm_bindgen]` generates, which hands pointers and lengths across the wasm boundary. This
 # crate is as strict as the workspace otherwise: `deny` rejects any `unsafe` written by hand and
