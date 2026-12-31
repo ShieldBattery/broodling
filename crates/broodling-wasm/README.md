@@ -14,14 +14,17 @@ same thing.
 ## Build
 
 ```
-pnpm run build          # wasm-pack build --target web --no-pack  ->  pkg/
+pnpm run build          # wasm-pack build --target web --no-pack  ->  pkg/, ready for npm
 pnpm test               # builds the package and the native command line, then node --test
 cargo test -j 8 -p broodling-wasm
 ```
 
-`pkg/` is git-ignored. `tests/native-parity.test.mjs` checks the wasm build against the native
-command line (`target/release/broodling-survey`); it needs the Maps folder (`BROODLING_MAPS`,
-else the standard install) and skips with a notice when the map is missing, unless
+`pkg/` is git-ignored. The package is published to npm as `@shieldbattery/broodling` with
+`pnpm publish`, which builds and tests it first.
+
+`tests/native-parity.test.mjs` checks the wasm build against the native command line
+(`target/release/broodling-survey`); it needs the Maps folder (`BROODLING_MAPS`, else the
+standard install) and skips with a notice when the map is missing, unless
 `BROODLING_REQUIRE_MAPS=1`.
 
 ## API

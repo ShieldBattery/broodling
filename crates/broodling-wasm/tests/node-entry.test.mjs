@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
-import init, { MapSurvey, resultsVersion } from 'broodling-wasm'
+import init, { MapSurvey, resultsVersion } from '@shieldbattery/broodling'
 
 const mapsDir = process.env.BROODLING_MAPS ?? 'C:/Program Files (x86)/StarCraft/Maps'
 const mapPath = path.join(mapsDir, 'ladder/2024Season1/(4)Fighting_Spirit_1.3.scx')
