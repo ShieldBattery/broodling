@@ -170,6 +170,13 @@ part of it because they are cut from the whole map: a change far away can cut th
 beside a base whose own ground is untouched, and move its rates. Bases that look alike in
 different places are told apart, since the gate and the pathfinder tell places apart.
 
+**In a running game** the bases change: a town hall goes up beside its place, a patch is moved, a
+building stands in the way. `SurveyMap::as_it_stands` takes what the game has and the file doesn't,
+and the other way around, and gives that map with its bases, a town hall that stands taking the
+place of the one the survey would put there. They are measured like any others. A base nothing was
+done to keeps its identity, and one put back as it was has its old one again, so only what changed
+has to be measured.
+
 **Version.** `best::VERSION` is raised with every change that can alter one of these rates, an
 engine fix included. `tests/best.rs` pins a base's rates to catch one.
 

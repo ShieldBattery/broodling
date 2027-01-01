@@ -35,6 +35,7 @@ All indices count from 0. `race` is `"terran" | "protoss" | "zerg"`; `boost` is
 | Member | Returns |
 | --- | --- |
 | `new MapSurvey(mapBytes)` | Throws if the file is not a readable `.scm` or `.scx`. |
+| `asItStands(gone, added, townHalls)` | Another `MapSurvey`: the same map in a running game, without the mineral fields, geysers and buildings in `gone`, with those in `added`, and with these town halls. Each is a `Uint16Array` of a unit's type, x and y by turns; a geyser with a gas building on it is a geyser. Its `basesJson()` lists the bases there are then. One that nothing changed for keeps its `baseIdentity`. |
 | `widthTiles`, `heightTiles` | The map's size in tiles. |
 | `basesJson()` | JSON array, a base each: `number`, `name`, `start`, `depot`, `minerals`, `geysers`, an empty `races`, `workers` (the income curve's worker counts) and `gas_workers` (`[2,3,4]`). |
 | `minimap(scale)` | A `Minimap` (`width`, `height`, `rgba`) at scale 1 to 16; needs no game assets. |

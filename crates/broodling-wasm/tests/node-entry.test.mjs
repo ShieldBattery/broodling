@@ -54,6 +54,29 @@ test('what is kept by base', { skip }, async t => {
     assert.equal(Buffer.from(survey.baseIdentity(0)).toString('base64'), identities[0])
   })
 
+  await t.test('a running game’s map has the bases there are then', t => {
+    const [first, ...others] = JSON.parse(survey.basesJson())
+    const identity = (of, i) => Buffer.from(of.baseIdentity(i)).toString('base64')
+    const hall = Uint16Array.of(0x6a, first.depot.x, first.depot.y)
+    const none = new Uint16Array()
+
+    const untouched = survey.asItStands(none, none, hall)
+    t.after(() => untouched.free())
+    assert.deepEqual(JSON.parse(untouched.basesJson()), [first, ...others])
+    assert.equal(identity(untouched, 0), identity(survey, 0))
+
+    const geyser = Uint16Array.of(0xbc, first.geysers[0].x, first.geysers[0].y)
+    const changed = survey.asItStands(geyser, none, hall)
+    t.after(() => changed.free())
+    const [now] = JSON.parse(changed.basesJson())
+    assert.deepEqual(now.minerals, first.minerals)
+    assert.deepEqual(now.geysers, [])
+    assert.notEqual(identity(changed, 0), identity(survey, 0))
+    assert.equal(identity(changed, 1), identity(survey, 1))
+    assert.ok(JSON.parse(changed.bestJson(0, 'terran', 0)).straight > 0)
+    assert.throws(() => survey.asItStands(Uint16Array.of(1, 2), none, none), /by turns/)
+  })
+
   await t.test('bad arguments throw', () => {
     assert.throws(() => survey.bestJson(0, 'terran', 99), /out of range/)
     assert.throws(() => survey.bestFromJson(0, 'terran', 0, Uint16Array.of(1)), /by turns/)

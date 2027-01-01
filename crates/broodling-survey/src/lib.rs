@@ -4,6 +4,7 @@
 //!
 //! - [`map`]: a map file read into what the engine needs.
 //! - [`bases`]: where the map's bases are.
+//! - [`standing`]: the map and its bases as they stand in a running game.
 //! - [`field`]: one base in play: the game, its workers and patches, and the commands given.
 //! - [`boost`]: the search for the commands that make a worker's trips shorter.
 //! - [`setup`]: the steady paths a lone worker's trips settle into, and the one-time move
@@ -26,8 +27,10 @@ pub mod mining;
 pub mod replay;
 pub mod report;
 pub mod setup;
+pub mod standing;
 pub mod survey;
 
 pub use field::{Action, Cast, Field, Race};
 pub use map::{Base, SurveyError, SurveyMap};
+pub use standing::{Placed, Standing};
 pub use survey::{Options, Survey, survey};

@@ -86,6 +86,28 @@ impl MapSurvey {
         })
     }
 
+    /// The same map as it stands in a running game, as another survey with the bases there are
+    /// then: without the mineral fields, geysers and buildings in `gone`, with those in `added`,
+    /// and with the town halls in `townHalls`. Each list has a unit's type, x and y by turns. A
+    /// geyser with a gas building on it is a geyser. A base that nothing changed for keeps its
+    /// `baseIdentity`.
+    ///
+    /// `minimap` still draws the file.
+    #[wasm_bindgen(js_name = asItStands)]
+    pub fn as_it_stands(
+        &self,
+        gone: &[u16],
+        added: &[u16],
+        #[wasm_bindgen(js_name = townHalls)] town_halls: &[u16],
+    ) -> Result<MapSurvey, JsError> {
+        Ok(Self {
+            session: self
+                .session
+                .as_it_stands(gone, added, town_halls)
+                .map_err(js_error)?,
+        })
+    }
+
     /// The map's width in tiles.
     #[wasm_bindgen(getter, js_name = widthTiles)]
     pub fn width_tiles(&self) -> u32 {

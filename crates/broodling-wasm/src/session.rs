@@ -11,7 +11,7 @@ use broodling_survey::replay::{self, Subject};
 use broodling_survey::survey::{
     BaseSurvey, Options, base_name, geyser_income, mean_income, patch_field, worker_counts,
 };
-use broodling_survey::{Field, Race};
+use broodling_survey::{Field, Placed, Race, Standing};
 
 /// The largest minimap scale the renderer draws.
 const MAX_MINIMAP_SCALE: u32 = 16;
@@ -78,6 +78,30 @@ fn spot_list(flat: &[u16]) -> Result<Vec<(u16, u16)>, String> {
     }
 }
 
+/// How many types of units there are.
+const UNIT_TYPES: u16 = 228;
+
+/// Units given as type, x and y by turns.
+fn placed_list(flat: &[u16]) -> Result<Vec<Placed>, String> {
+    let (units, rest) = flat.as_chunks::<3>();
+    if !rest.is_empty() {
+        return Err(format!(
+            "{} numbers are not type, x and y by turns",
+            flat.len()
+        ));
+    }
+    units
+        .iter()
+        .map(|&[unit_id, x, y]| match unit_id < UNIT_TYPES {
+            true => Ok(Placed {
+                unit_id,
+                pos: (x, y),
+            }),
+            false => Err(format!("{unit_id} is not a type of unit")),
+        })
+        .collect()
+}
+
 impl Session {
     /// Reads a map file (`.scm` or `.scx`).
     pub fn new(file: &[u8]) -> Result<Self, String> {
@@ -85,6 +109,27 @@ impl Session {
         let bases = map.bases();
         Ok(Self {
             file: file.to_vec(),
+            map,
+            bases,
+            patch_field: None,
+        })
+    }
+
+    /// The same map as it stands in a running game: without `gone`, with `added`, and with
+    /// `town_halls`, each given as type, x and y by turns.
+    pub fn as_it_stands(
+        &self,
+        gone: &[u16],
+        added: &[u16],
+        town_halls: &[u16],
+    ) -> Result<Self, String> {
+        let (map, bases) = self.map.as_it_stands(&Standing {
+            gone: &placed_list(gone)?,
+            added: &placed_list(added)?,
+            town_halls: &placed_list(town_halls)?,
+        });
+        Ok(Self {
+            file: self.file.clone(),
             map,
             bases,
             patch_field: None,
@@ -372,6 +417,18 @@ mod tests {
         assert_eq!(spot_list(&[]), Ok(vec![]));
         assert_eq!(spot_list(&[1, 2, 3, 4]), Ok(vec![(1, 2), (3, 4)]));
         assert!(spot_list(&[1, 2, 3]).is_err());
+    }
+
+    #[test]
+    fn placed_units_are_a_type_and_a_place() {
+        let geyser = Placed {
+            unit_id: 188,
+            pos: (64, 96),
+        };
+        assert_eq!(placed_list(&[188, 64, 96]), Ok(vec![geyser]));
+        assert_eq!(placed_list(&[]), Ok(vec![]));
+        assert!(placed_list(&[188, 64]).is_err());
+        assert!(placed_list(&[228, 64, 96]).is_err());
     }
 
     #[test]
