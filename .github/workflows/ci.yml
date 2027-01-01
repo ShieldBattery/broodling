@@ -68,6 +68,15 @@ jobs:
       - run: cargo test --workspace
       # Every game to its end.
       - run: cargo test --workspace --release
+      # The npm package that plays replays. It is published for Windows alone, and has no
+      # dependencies to install.
+      - if: matrix.os == 'windows-latest'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: matrix.os == 'windows-latest'
+        run: npm run build && npm test
+        working-directory: crates/broodling-replay-node
 
   bwapi-macos:
     name: BWAPI transport (macOS)

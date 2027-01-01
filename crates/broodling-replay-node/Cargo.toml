@@ -1,0 +1,19 @@
+[package]
+name = "broodling-replay-node"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository = "https://github.com/ShieldBattery/broodling"
+description = "Node.js native module for playing a replay to its end and reading each player's result"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+broodling-core = { path = "../broodling-core" }
+broodling-load = { path = "../broodling-load" }
+neon = "1.1"
