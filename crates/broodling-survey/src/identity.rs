@@ -10,6 +10,7 @@
 use broodling_core::setup::{MapDoodad, MapUnit};
 
 use crate::map::{Base, GEYSER, SurveyMap, is_mineral_field};
+use crate::standing::Placed;
 
 /// How far past the town hall and the resources the ground and the units count, in tiles.
 pub const NEARBY: i32 = 8;
@@ -24,6 +25,11 @@ const DOODAD_IS_SPRITE: u16 = 0x1000;
 const HALL: (i32, i32) = (64, 48);
 /// Half a geyser's, the larger one of the resources'.
 const RESOURCE: (i32, i32) = (64, 32);
+
+/// Puts the units of a base [alone](SurveyMap::alone) in the order they are placed in.
+fn put_in_order(units: &mut [MapUnit]) {
+    units.sort_by_key(|u| (u.unit_id, u.x, u.y, u.resources, u.state_flags));
+}
 
 impl SurveyMap {
     /// The tiles around `base` that count for it: left, top, right and bottom, the last two
@@ -69,7 +75,7 @@ impl SurveyMap {
             .filter(|u| is_near(u.x, u.y))
             .cloned()
             .collect();
-        units.sort_by_key(|u| (u.unit_id, u.x, u.y, u.resources, u.state_flags));
+        put_in_order(&mut units);
         let mut doodads: Vec<MapDoodad> = self.setup.doodads.clone();
         doodads.retain(|d| d.flags & DOODAD_IS_SPRITE == 0 && is_near(d.x, d.y));
         doodads.sort_by_key(|d| (d.id, d.x, d.y, d.owner, d.flags));
@@ -90,6 +96,16 @@ impl SurveyMap {
         alone.setup.units = units;
         alone.setup.doodads = doodads;
         alone
+    }
+
+    /// This map, which is a base [alone](Self::alone), with one more building on it: the same as the
+    /// base alone on the map [as it stands](Self::as_it_stands) with that building.
+    pub(crate) fn alone_with(&self, building: Placed) -> Self {
+        let mut map = self.clone();
+        map.setup.units.push(building.to_unit());
+        put_in_order(&mut map.setup.units);
+        map.setup.unit_section_lengths = vec![map.setup.units.len() as u32];
+        map
     }
 
     /// The bytes that tell `base`, one of this map's, from every other base of any map. They

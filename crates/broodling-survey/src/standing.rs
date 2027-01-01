@@ -52,7 +52,7 @@ pub struct Standing<'a> {
 }
 
 impl Placed {
-    fn to_unit(self) -> MapUnit {
+    pub(crate) fn to_unit(self) -> MapUnit {
         let resources = match self.unit_id {
             GEYSER => GAS,
             x if is_mineral_field(x) => MINERALS,

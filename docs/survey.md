@@ -157,6 +157,13 @@ A result is checked by playing its own points and no others (`best_rate_from`), 
 same numbers in a fraction of the time. That proves that the rate is real, not that nothing
 better exists.
 
+**A building beside the geyser.** Three workers on gas often take a detour on their way between the
+geyser and the town hall, and a building in the right place puts them on a shorter one.
+`gas_spots` tries one in every place within 6 tiles of the two, and gives those that gain more than
+4 a minute, best first. A place is left out where the building takes more than 1 mineral a minute
+from the base's patches, each with a worker sent straight to it. It knows nothing of creep, of power,
+or of units that move, so whether the game lets a player build there is still to be asked.
+
 **A base alone.** These rates belong to a base and not to a map: they are measured with nothing
 on the map but what stands within 8 tiles of the base (`SurveyMap::alone`). On the whole map,
 units far away move the workers to other places in the unit list, their order gates to other

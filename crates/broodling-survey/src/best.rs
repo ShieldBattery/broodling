@@ -94,6 +94,11 @@ fn straight(field: &Field, play: &mut Field, patch: u16) -> Option<f64> {
     })
 }
 
+/// [`BestRate::straight`] on its own.
+pub(crate) fn straight_rate(field: &Field, patch: u16) -> Option<f64> {
+    straight(field, &mut field.clone(), patch)
+}
+
 /// Whether `(x, y)` is on the map and on ground a worker can walk.
 fn is_walkable(field: &Field, (x, y): (u16, u16)) -> bool {
     let (width, height) = field.game.map_size();

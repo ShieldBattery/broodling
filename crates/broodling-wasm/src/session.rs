@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 
 use broodling_survey::best::{best_rate, best_rate_from};
+use broodling_survey::gas_spots::gas_spots;
 use broodling_survey::json;
 use broodling_survey::map::{Base, SurveyMap};
 use broodling_survey::mining::{Boost, PatchRates};
@@ -329,6 +330,18 @@ impl Session {
         )
         .map_err(|e| e.to_string())?;
         Ok(json::income(&point))
+    }
+
+    /// Where one building has three workers at geyser `geyser` bring in more, measured on the base
+    /// alone, as a JSON object ([`json::gas_spots`]).
+    pub fn gas_spots_json(&self, base: u32, race: &str, geyser: u32) -> Result<String, String> {
+        let race = parse_race(race)?;
+        let base = self.base(base)?;
+        let geyser = index("geyser", geyser, base.geysers.len())?;
+        let geyser = u16::try_from(geyser).map_err(|_| "geyser out of range".to_owned())?;
+        let spots =
+            gas_spots(&self.map.alone(base), base, race, geyser).map_err(|e| e.to_string())?;
+        Ok(json::gas_spots(race.gas_spot_building(), &spots))
     }
 
     /// A replay of one worker on one patch, with the commands the search finds for `boost`.

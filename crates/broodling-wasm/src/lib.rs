@@ -224,6 +224,20 @@ impl MapSurvey {
             .map_err(js_error)
     }
 
+    /// Where one building has three workers at a geyser bring in over 4 gas a minute more, without
+    /// taking from the base's minerals, as
+    /// `{"building":…,"spots":[{"pos":[x,y],"per_minute":…},…]}`, the best first. The building is a
+    /// Supply Depot, a Pylon or a Creep Colony, by its unit type, and `pos` is its center. The base
+    /// is measured alone, and a spot's gas is what `gasJson` gives once the building is there. It
+    /// takes a few seconds. What a player can't build on yet, like a spot without creep, is for the
+    /// caller to leave out.
+    #[wasm_bindgen(js_name = gasSpotsJson)]
+    pub fn gas_spots_json(&self, base: u32, race: &str, geyser: u32) -> Result<String, JsError> {
+        self.session
+            .gas_spots_json(base, race, geyser)
+            .map_err(js_error)
+    }
+
     /// A replay file of one worker on one patch, played with the commands the search finds.
     #[wasm_bindgen(js_name = patchReplay)]
     pub fn patch_replay(

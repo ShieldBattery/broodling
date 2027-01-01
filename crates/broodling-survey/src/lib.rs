@@ -20,6 +20,7 @@ pub mod bases;
 pub mod best;
 pub mod boost;
 pub mod field;
+pub mod gas_spots;
 pub mod identity;
 pub mod json;
 pub mod map;

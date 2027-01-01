@@ -47,6 +47,22 @@ test('what is kept by base', { skip }, async t => {
     assert.deepEqual(none, { straight: found.straight, best: found.straight, spots: [] })
   })
 
+  await t.test('a building beside a geyser gives what the base does once it stands', t => {
+    const isBase = ({ depot }) => depot.x === 3808 && depot.y === 1712
+    const find = of => JSON.parse(of.basesJson()).findIndex(isBase)
+    const { building, spots } = JSON.parse(survey.gasSpotsJson(find(survey), 'protoss', 0))
+    assert.equal(building, 0x9c)
+    const [{ pos, per_minute: perMinute }] = spots
+    assert.deepEqual([pos, Math.round(perMinute)], [[3808, 1824], 306])
+
+    const none = new Uint16Array()
+    const built = survey.asItStands(none, Uint16Array.of(building, ...pos), none)
+    t.after(() => built.free())
+    const gas = JSON.parse(built.gasJson(find(built), 'protoss', 0, 3, true))
+    assert.equal(gas.per_minute, perMinute)
+    assert.throws(() => survey.gasSpotsJson(0, 'protoss', 9), /geyser/)
+  })
+
   await t.test('every base has its own identity, the same each time', () => {
     const bases = JSON.parse(survey.basesJson())
     const identities = bases.map((_, i) => Buffer.from(survey.baseIdentity(i)).toString('base64'))

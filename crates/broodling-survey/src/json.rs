@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 
 use crate::best::BestRate;
+use crate::gas_spots::GasSpot;
 use crate::mining::{Income, PatchRate, PatchRates};
 use crate::setup::{PathSpeed, Setup};
 use crate::survey::{BaseSurvey, RaceSurvey, Survey};
@@ -116,6 +117,22 @@ pub fn best_rate(b: &Option<BestRate>) -> String {
             list(b.spots.iter().map(|(x, y)| format!("[{x},{y}]")))
         )
     })
+}
+
+/// Where a building of type `building` has a geyser give more, best first.
+pub fn gas_spots(building: u16, spots: &[GasSpot]) -> String {
+    let spot = |x: &GasSpot| {
+        format!(
+            "{{\"pos\":[{},{}],\"per_minute\":{}}}",
+            x.pos.0,
+            x.pos.1,
+            float(x.per_minute)
+        )
+    };
+    format!(
+        "{{\"building\":{building},\"spots\":{}}}",
+        list(spots.iter().map(spot))
+    )
 }
 
 /// One point of an income curve.
