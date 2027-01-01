@@ -30,6 +30,7 @@ Where to read next:
 | `crates/broodling-survey` | Measures how a map's bases mine by playing them: the `broodling-survey` tool (`docs/survey.md`). |
 | `crates/broodling-bwapi` | BWAPI 4.4 external-client server and multi-bot match runner (`docs/bwapi.md`). |
 | `crates/broodling-wasm` | The survey's measurements as WebAssembly, for a browser. |
+| `crates/broodling-replay-node` | Plays a replay to its end from Node.js and reports each player's result: the `@shieldbattery/broodling-replay` npm package. |
 | `web/` | The map report page: a map dropped into a browser is measured there, through `broodling-wasm` (`web/README.md`). |
 | `xtask` | Generators for the baked data. |
 | `tools/capture.ps1` | Captures state dumps by playing a replay in the real game under brooddump. |
