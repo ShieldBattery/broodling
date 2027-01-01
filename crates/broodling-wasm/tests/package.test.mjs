@@ -1,6 +1,8 @@
 // What npm would publish. Run `pnpm run build` first.
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -21,4 +23,14 @@ test('npm publishes one build, the Node entry and the licenses', () => {
     'pkg/broodling_wasm_bg.wasm',
     'pkg/broodling_wasm_bg.wasm.d.ts',
   ])
+})
+
+test('the build holds no paths of the computer it was made on', () => {
+  const buildDir = path.join(packageDir, 'pkg')
+  for (const file of readdirSync(buildDir)) {
+    const contents = readFileSync(path.join(buildDir, file), 'latin1')
+    for (const folder of [homedir(), path.resolve(packageDir, '../..')]) {
+      assert.ok(!contents.includes(folder), `${file} has a path in ${folder}`)
+    }
+  }
 })

@@ -14,7 +14,7 @@ same thing.
 ## Build
 
 ```
-pnpm run build          # wasm-pack build --target web --no-pack  ->  pkg/, ready for npm
+pnpm run build          # scripts/build.mjs, which runs wasm-pack  ->  pkg/, ready for npm
 pnpm test               # builds the package and the native command line, then node --test
 cargo test -j 8 -p broodling-wasm
 ```

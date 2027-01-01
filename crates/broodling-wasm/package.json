@@ -25,7 +25,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "build": "wasm-pack build --target web --no-pack && node scripts/finalize-package.mjs",
+    "build": "node scripts/build.mjs",
     "build:native": "cargo build -j 8 --release -p broodling-survey",
     "clean": "node -e \"require('node:fs').rmSync('pkg', { recursive: true, force: true })\"",
     "test": "pnpm run build && pnpm run build:native && node --test tests/*.test.mjs",
