@@ -37,6 +37,9 @@ right click on the patch on the way out as well.
 **The same from a setup** (3): the worker first moved to a spot beside the patch and sent from
 there, where that puts it on a faster path, and given no command after.
 
+**The best rate** (4), for tools that show one: a worker sent straight from below the town hall,
+the best one can do, and every spot that gives it. The report does not list it.
+
 **Income by worker count.** The workers are sent to the patches in turn, nearest patch first,
 and left alone; the minerals of five minutes are counted after 1500 frames to settle. Past one
 worker a patch the game moves workers between patches itself and the result depends a little on
@@ -46,7 +49,7 @@ the random seed, so it is the mean of a few seeds.
 are sent to it.
 
 **The bases** are the map's start locations and every other group of resources a town hall can
-be built beside (4). `--base` keeps the report to some of them.
+be built beside (5). `--base` keeps the report to some of them.
 
 ## 2. Commands that shorten a trip
 
@@ -133,7 +136,76 @@ The setup plays around a hundred short games a patch and a dozen or more timed o
 about half again to a survey's work; `--setup off` leaves it out. `replay --patch P --setup on`
 writes a patch's setup as a replay.
 
-## 4. Finding the bases
+## 4. The best rate, and keeping it
+
+The setup is for a report: one spot, where it is a clear gain. A tool that shows a player how a
+patch mines wants the rate of a worker sent straight there, the best it can be, and every spot
+that gives the best (`best.rs`). The paths are told apart and timed as in 3, with these
+differences.
+
+- The points are 8 pixels apart and reach 120 across and 80 down. The ground that leads to a
+  path can be a strip that points 16 apart step over.
+- Straight means sent from a row of points below the town hall, where a melee game's first
+  workers stand and new ones appear, and the rate is the median of those runs. The setup's plain
+  run starts wherever the survey has room for its worker, which can be above the town hall, and
+  a patch can be a tenth slower from there.
+- The best is the fastest path's median, and the points of every path within 1 mineral a minute
+  of it are given. Where that is no more than 1 above the straight rate, the spot makes no
+  difference, so the two are one rate and no points are given.
+
+A result is checked by playing its own points and no others (`best_rate_from`), which gives the
+same numbers in a fraction of the time. That proves that the rate is real, not that nothing
+better exists.
+
+**Return Cargo on every trip.** The report's Return Cargo (1) is given on the best frame of each
+trip, which no player can hit. `timed_return` finds the one moment after the pickup to aim for on
+every trip, and what that brings in with each press up to 3 frames early or late. It gives a result
+where that gains 4 a minute or more over the best rate.
+
+- Every moment of the walk back is looked at in one run of 3000 frames, with presses that are early
+  and late already: a press on the same frame of every trip locks the trips to the order gate and
+  says little of one that isn't. The best three are then timed in four runs of 6000 frames each.
+- A command acts 5 to 7 frames after its key is pressed in a game between players, and the key does
+  nothing before the worker has its cargo. So no moment sooner than 9 frames after the pickup is
+  tried. That costs the patches it matters for up to 2 a minute.
+- The result has the moments that keep at least half the gain, and the walk back with the press and
+  without.
+
+Against timing every moment in four long runs, on three maps, this found each of the 41 patches
+that gain enough and gave a rate at most 1 below. It adds about two thirds to the work of finding
+the best rates. `timed_return_from` checks a result by playing its own moment.
+
+**A building beside the geyser.** Three workers on gas often take a detour on their way between the
+geyser and the town hall, and a building in the right place puts them on a shorter one.
+`gas_spots` tries one in every place within 6 tiles of the two, and gives those that gain more than
+4 a minute, best first. A place is left out where the building takes more than 1 mineral a minute
+from the base's patches, each with a worker sent straight to it. It knows nothing of creep, of power,
+or of units that move, so whether the game lets a player build there is still to be asked.
+
+**A base alone.** These rates belong to a base and not to a map: they are measured with nothing
+on the map but what stands within 8 tiles of the base (`SurveyMap::alone`). On the whole map,
+units far away move the workers to other places in the unit list, their order gates to other
+frames, and the rates by a little.
+
+**Identity.** `SurveyMap::base_identity` gives the bytes that tell a base from every other: the
+map's size, the town hall's place, the resources with their amounts, the other neutral units and
+the ground within 8 tiles, and the pathing regions there. Two versions of a map that leave a base
+alone give it the same bytes, so what was measured in one holds in the other. The regions are
+part of it because they are cut from the whole map: a change far away can cut them differently
+beside a base whose own ground is untouched, and move its rates. Bases that look alike in
+different places are told apart, since the gate and the pathfinder tell places apart.
+
+**In a running game** the bases change: a town hall goes up beside its place, a patch is moved, a
+building stands in the way. `SurveyMap::as_it_stands` takes what the game has and the file doesn't,
+and the other way around, and gives that map with its bases, a town hall that stands taking the
+place of the one the survey would put there. They are measured like any others. A base nothing was
+done to keeps its identity, and one put back as it was has its old one again, so only what changed
+has to be measured.
+
+**Version.** `best::VERSION` is raised with every change that can alter one of these rates, an
+engine fix included. `tests/best.rs` and `tests/timed_return.rs` pin a base's rates to catch one.
+
+## 5. Finding the bases
 
 The map says where its start locations are and nothing of its other bases, so they are found
 from the resources (`bases.rs`).
@@ -166,7 +238,7 @@ clock position. Mineral fields are numbered nearest the town hall first.
 
 Reachability is not checked: a group a worker cannot walk to is still listed.
 
-## 5. How a base is put in play
+## 6. How a base is put in play
 
 A field (`field.rs`) is built the way the scenario replays are (`scenarios.md`): a Use Map
 Settings map holding the base map's terrain, its resources and its other neutral units, the
@@ -178,7 +250,7 @@ with the commands the survey gave, each on the frame it gave it, and the `replay
 tool does that for one patch or one worker count. Playing that file through the loader gives
 the same minerals as the run it was written from, which the tool checks before it reports.
 
-## 6. Checking it against the real game
+## 7. Checking it against the real game
 
 The engine is held to the real game by the oracle (`subsystems.md`, the validation ladder), and
 a survey's replay is checked like any other: capture it and compare.
@@ -194,7 +266,7 @@ worker with the searched commands of both legs, a base past two workers a patch 
 workers on a gas building, a base found away from any start location, and a worker put on a
 faster path by a setup.
 
-## 7. What it does not say
+## 8. What it does not say
 
 - **A base alone.** No army walks through the mineral line, nothing is built or trained, and no
   worker is added or lost. A Zerg base has its larvae, which the Hatchery makes.

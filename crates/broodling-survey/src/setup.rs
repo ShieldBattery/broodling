@@ -53,7 +53,7 @@ pub const MARGIN: f64 = 0.04;
 /// A steady path: the pixel the worker stands on when it picks its cargo up, and the one it
 /// stands on when it hands it in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct Path {
+pub(crate) struct Path {
     pickup: (i16, i16),
     deposit: (i16, i16),
 }
@@ -96,10 +96,10 @@ pub struct Setup {
     pub paths: Vec<PathSpeed>,
 }
 
-/// The points tried around patch `patch`, row by row from the top: every [`STEP`] pixels within
-/// [`REACH`] of its center, less those off the map, on ground a worker cannot walk, or inside
+/// The points to try around patch `patch`, row by row from the top: every `step` pixels within
+/// `reach` of its center, less those off the map, on ground a worker cannot walk, or inside
 /// a unit's box, where a right click would be on the unit and not a move.
-fn points(field: &Field, patch: u16) -> Vec<(u16, u16)> {
+pub(crate) fn points(field: &Field, patch: u16, reach: (i32, i32), step: usize) -> Vec<(u16, u16)> {
     let game = &field.game;
     let units = &game.units;
     let center = units[field.cast.patches[usize::from(patch)]]
@@ -117,8 +117,8 @@ fn points(field: &Field, patch: u16) -> Vec<(u16, u16)> {
         })
         .collect();
     let mut out = Vec::new();
-    for dy in (-REACH.1..=REACH.1).step_by(STEP) {
-        for dx in (-REACH.0..=REACH.0).step_by(STEP) {
+    for dy in (-reach.1..=reach.1).step_by(step) {
+        for dx in (-reach.0..=reach.0).step_by(step) {
             let (x, y) = (i32::from(center.x) + dx, i32::from(center.y) + dy);
             if x < 0 || y < 0 || x >= i32::from(width) || y >= i32::from(height) {
                 continue;
@@ -137,12 +137,11 @@ fn points(field: &Field, patch: u16) -> Vec<(u16, u16)> {
     out
 }
 
-/// `field` at its start with one worker, the worker moved to `to`, given until it stops (at
-/// most `STOP` frames), then sent to patch `patch`; and whether it stopped on `to`. A worker
-/// with no room to stand there stops somewhere else, so the point does not say where it was
-/// sent from.
-fn sent_from(field: &Field, patch: u16, to: (u16, u16)) -> (Field, bool) {
-    let mut field = field.clone();
+/// Moves the one worker of `field`, which is at its start, to `to`, gives it until it stops (at
+/// most `STOP` frames), then sends it to patch `patch`. Returns whether it stopped on `to`. A
+/// worker with no room to stand there stops somewhere else, so the point does not say where it
+/// was sent from.
+pub(crate) fn send_from(field: &mut Field, patch: u16, to: (u16, u16)) -> bool {
     let slot = field.cast.workers[0];
     field.step(&[Action::Move { worker: 0, to }]);
     let moved = field.game.frame;
@@ -156,21 +155,21 @@ fn sent_from(field: &Field, patch: u16, to: (u16, u16)) -> (Field, bool) {
     let p = field.game.units[slot].flingy.position;
     let reached = (i32::from(p.x), i32::from(p.y)) == (i32::from(to.0), i32::from(to.1));
     field.step(&[Action::Gather { worker: 0, patch }]);
-    (field, reached)
+    reached
 }
 
 /// A try whose trips have settled: its path, and the hand-in that showed it, by its frame and
 /// its number among the try's hand-ins, counted from 1.
 #[derive(Clone, Copy, Debug)]
-struct Settled {
-    path: Path,
+pub(crate) struct Settled {
+    pub(crate) path: Path,
     frame: u32,
     hand_in: u32,
 }
 
 /// Plays `field`, its one worker sent to a patch, until two trips in a row take the same path;
 /// `None` if that has not happened in [`SETTLE`] frames.
-fn settle(mut field: Field) -> Option<Settled> {
+pub(crate) fn settle(field: &mut Field) -> Option<Settled> {
     let slot = field.cast.workers[0];
     let limit = field.game.frame + SETTLE;
     let at = |field: &Field| {
@@ -185,7 +184,7 @@ fn settle(mut field: Field) -> Option<Settled> {
         field.step(&[]);
         let now = carries(&field.game, &field.cast, 0);
         if now && !carrying {
-            pickup = Some(at(&field));
+            pickup = Some(at(field));
         }
         if carrying && !now {
             hand_in += 1;
@@ -193,7 +192,7 @@ fn settle(mut field: Field) -> Option<Settled> {
         if let (false, true, Some(pickup)) = (now, carrying, pickup) {
             let path = Path {
                 pickup,
-                deposit: at(&field),
+                deposit: at(field),
             };
             if last == Some(path) {
                 return Some(Settled {
@@ -212,11 +211,13 @@ fn settle(mut field: Field) -> Option<Settled> {
 /// One worker on patch `patch`, moved to `to` first: its rate, timed as the plain run's is, and
 /// the field as played.
 pub fn setup_run(field: &Field, patch: u16, to: (u16, u16)) -> (Option<PatchRate>, Field) {
-    timed(sent_from(field, patch, to).0, Legs::NONE)
+    let mut field = field.clone();
+    send_from(&mut field, patch, to);
+    timed(field, Legs::NONE)
 }
 
 /// Up to `count` of `items`, spread evenly over them from the first.
-fn spread<T: Copy>(items: &[T], count: usize) -> Vec<T> {
+pub(crate) fn spread<T: Copy>(items: &[T], count: usize) -> Vec<T> {
     if items.len() <= count {
         return items.to_vec();
     }
@@ -238,16 +239,16 @@ type Found = BTreeMap<Path, Vec<Spot>>;
 /// the plain run's path, and those the points tried settle into. A point the worker does not
 /// stop on is left out.
 fn paths(field: &Field, patch: u16) -> (Option<Path>, Found) {
-    let mut plain = field.clone();
-    plain.step(&[Action::Gather { worker: 0, patch }]);
-    let plain = settle(plain).map(|s| s.path);
+    let mut play = field.clone();
+    play.step(&[Action::Gather { worker: 0, patch }]);
+    let plain = settle(&mut play).map(|s| s.path);
     let mut found = Found::new();
-    for to in points(field, patch) {
-        let (sent, reached) = sent_from(field, patch, to);
-        if !reached {
+    for to in points(field, patch, REACH, STEP) {
+        play.copy_from(field);
+        if !send_from(&mut play, patch, to) {
             continue;
         }
-        if let Some(s) = settle(sent) {
+        if let Some(s) = settle(&mut play) {
             found.entry(s.path).or_default().push(Spot {
                 to,
                 frame: s.frame,
@@ -286,12 +287,14 @@ fn frames(deposits: &[Deposit], until: u32) -> Vec<u32> {
 /// Times the tries of `points` not among `tries` and adds them, in order.
 fn time(field: &Field, patch: u16, points: &[(u16, u16)], tries: &mut Vec<Try>) {
     let until = horizon(field);
+    let mut play = field.clone();
     for &to in points {
         if tries.iter().any(|t| t.to == Some(to)) {
             continue;
         }
-        let sent = sent_from(field, patch, to).0;
-        let (rate, deposits, _) = timed_deposits(sent, Legs::NONE);
+        play.copy_from(field);
+        send_from(&mut play, patch, to);
+        let (rate, deposits) = timed_deposits(&mut play, Legs::NONE);
         if let Some(rate) = rate {
             tries.push(Try {
                 rate,
@@ -327,7 +330,7 @@ fn earliest(spots: &[Spot], trip: f64) -> Vec<(u16, u16)> {
 fn plain_hand_ins(field: &Field, patch: u16) -> Vec<u32> {
     let mut field = field.clone();
     field.step(&[Action::Gather { worker: 0, patch }]);
-    let (_, deposits, _) = timed_deposits(field, Legs::NONE);
+    let (_, deposits) = timed_deposits(&mut field, Legs::NONE);
     frames(&deposits, u32::MAX)
 }
 

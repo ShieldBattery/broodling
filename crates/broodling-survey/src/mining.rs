@@ -62,7 +62,7 @@ pub struct PatchRate {
 }
 
 /// The rate of the trips between the first and last of `deposits`.
-fn rate(deposits: &[Deposit]) -> Option<PatchRate> {
+pub(crate) fn rate(deposits: &[Deposit]) -> Option<PatchRate> {
     let (first, last) = (deposits.first()?, deposits.last()?);
     let trips = deposits.len() as u32 - 1;
     if trips == 0 {
@@ -87,26 +87,23 @@ pub fn patch_rate(field: &Field, patch: u16, legs: Legs) -> (Option<PatchRate>, 
 /// Times the field's one worker from the frame after it was sent to its patch: its trips over
 /// `TIMED` frames after [`SETTLE`], given the commands the search finds for `legs`. Returns
 /// the rate and the field as played.
-pub fn timed(field: Field, legs: Legs) -> (Option<PatchRate>, Field) {
-    let (rate, _, field) = timed_deposits(field, legs);
+pub fn timed(mut field: Field, legs: Legs) -> (Option<PatchRate>, Field) {
+    let (rate, _) = timed_deposits(&mut field, legs);
     (rate, field)
 }
 
-/// [`timed`], with every deposit made from the frame the worker was sent on, those before
-/// the timed frames among them.
-pub(crate) fn timed_deposits(
-    mut field: Field,
-    legs: Legs,
-) -> (Option<PatchRate>, Vec<Deposit>, Field) {
+/// [`timed`], playing `field` itself, with every deposit made from the frame the worker was sent
+/// on, those before the timed frames among them.
+pub(crate) fn timed_deposits(field: &mut Field, legs: Legs) -> (Option<PatchRate>, Vec<Deposit>) {
     let from = field.game.frame + SETTLE;
     let until = from + TIMED;
     if legs != Legs::NONE {
-        let commands = search(&field, 0, until, legs, BEAM);
+        let commands = search(field, 0, until, legs, BEAM);
         field.plan(commands);
     }
-    let deposits = play(&mut field, until);
+    let deposits = play(field, until);
     let first = deposits.partition_point(|d| d.frame < from);
-    (rate(&deposits[first..]), deposits, field)
+    (rate(&deposits[first..]), deposits)
 }
 
 /// One patch's rates: the worker left alone, first moved beside the patch, and given the

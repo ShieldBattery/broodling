@@ -79,7 +79,7 @@ fn patches_income_and_gas_have_the_command_lines_shapes() {
         income.starts_with("{\"workers\":9,\"per_minute\":"),
         "{income}"
     );
-    let gas = s.gas_json(0, "protoss", 0, 3).expect("gas");
+    let gas = s.gas_json(0, "protoss", 0, 3, false).expect("gas");
     assert!(gas.starts_with("{\"workers\":3,\"per_minute\":"), "{gas}");
 }
 
@@ -109,8 +109,8 @@ fn out_of_range_arguments_are_errors() {
     assert!(s.patch_json(0, "elf", 0, "none", false).is_err());
     assert!(s.income_json(99, "terran", 4).is_err());
     assert!(s.income_json(0, "terran", 0).is_err());
-    assert!(s.gas_json(0, "terran", 99, 3).is_err());
-    assert!(s.gas_json(99, "terran", 0, 3).is_err());
+    assert!(s.gas_json(0, "terran", 99, 3, false).is_err());
+    assert!(s.gas_json(99, "terran", 0, 3, false).is_err());
     assert!(s.patch_replay(0, "terran", 99, "none").is_err());
     assert!(s.setup_replay(0, "terran", 99).is_err());
     assert!(s.setup_replay(0, "elf", 0).is_err());

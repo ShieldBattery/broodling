@@ -98,7 +98,7 @@ impl Resource {
 /// A box with all edges inclusive, as the unit finder stores a unit's: `x - left` to
 /// `x + right`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Rect {
+pub(crate) struct Rect {
     l: i32,
     t: i32,
     r: i32,
@@ -106,7 +106,7 @@ struct Rect {
 }
 
 impl Rect {
-    fn of(unit_id: u16, (x, y): (u16, u16)) -> Self {
+    pub(crate) fn of(unit_id: u16, (x, y): (u16, u16)) -> Self {
         let [l, t, r, b] = units::BOUNDS[usize::from(unit_id)].map(i32::from);
         let (x, y) = (i32::from(x), i32::from(y));
         Self {
@@ -118,7 +118,7 @@ impl Rect {
     }
 
     /// The footprint of a town hall with top-left tile `(tx, ty)`.
-    const fn depot((tx, ty): (i32, i32)) -> Self {
+    pub(crate) const fn depot((tx, ty): (i32, i32)) -> Self {
         Self {
             l: tx * 32,
             t: ty * 32,
@@ -136,12 +136,12 @@ impl Rect {
     }
 
     /// The gap on the wider axis.
-    fn gap(self, o: Self) -> i32 {
+    pub(crate) fn gap(self, o: Self) -> i32 {
         let (dx, dy) = self.gaps(o);
         dx.max(dy)
     }
 
-    fn overlaps(self, o: Self) -> bool {
+    pub(crate) fn overlaps(self, o: Self) -> bool {
         self.gaps(o) == (0, 0)
     }
 }
@@ -154,6 +154,12 @@ pub const fn depot_center((tx, ty): (u16, u16)) -> (u16, u16) {
 /// The top-left tile of a town hall centered at `(x, y)`.
 pub const fn depot_tile((x, y): (u16, u16)) -> (u16, u16) {
     (x.saturating_sub(64) / 32, y.saturating_sub(48) / 32)
+}
+
+/// The footprint of a town hall centered at `center`.
+pub(crate) fn hall_rect(center: (u16, u16)) -> Rect {
+    let (tx, ty) = depot_tile(center);
+    Rect::depot((i32::from(tx), i32::from(ty)))
 }
 
 /// A neutral unit as [`Sites`] sees it.
@@ -504,8 +510,7 @@ impl SurveyMap {
         let mut others = find_bases(&self.sites(), &self.resources());
         let mut bases = Vec::new();
         for (i, s) in self.start_locations().enumerate() {
-            let (tx, ty) = depot_tile((s.x, s.y));
-            let hall = Rect::depot((i32::from(tx), i32::from(ty)));
+            let hall = hall_rect((s.x, s.y));
             let nearest = others
                 .iter()
                 .enumerate()

@@ -1,6 +1,10 @@
 //! The plain Rust behind the bindings: every function takes and returns ordinary values and
 //! reports a failure as a `String`, so it can be tested natively.
 
+use std::borrow::Cow;
+
+use broodling_survey::best::{best_rate, best_rate_from};
+use broodling_survey::gas_spots::gas_spots;
 use broodling_survey::json;
 use broodling_survey::map::{Base, SurveyMap};
 use broodling_survey::mining::{Boost, PatchRates};
@@ -8,7 +12,8 @@ use broodling_survey::replay::{self, Subject};
 use broodling_survey::survey::{
     BaseSurvey, Options, base_name, geyser_income, mean_income, patch_field, worker_counts,
 };
-use broodling_survey::{Field, Race};
+use broodling_survey::timed_return::{timed_return, timed_return_from};
+use broodling_survey::{Field, Placed, Race, Standing};
 
 /// The largest minimap scale the renderer draws.
 const MAX_MINIMAP_SCALE: u32 = 16;
@@ -25,8 +30,9 @@ pub struct Session {
     file: Vec<u8>,
     map: SurveyMap,
     bases: Vec<Base>,
-    /// The field of the last patch call, with the base and race it is for.
-    patch_field: Option<((usize, Race), Field)>,
+    /// The field of the last patch call, with the base and race it is for and whether it is of the
+    /// base alone.
+    patch_field: Option<((usize, Race, bool), Field)>,
 }
 
 /// A race by the name the API uses.
@@ -65,6 +71,39 @@ fn worker_count(workers: u32) -> Result<usize, String> {
     }
 }
 
+/// Points given as x and y by turns.
+fn spot_list(flat: &[u16]) -> Result<Vec<(u16, u16)>, String> {
+    let (pairs, rest) = flat.as_chunks::<2>();
+    match rest {
+        [] => Ok(pairs.iter().map(|&[x, y]| (x, y)).collect()),
+        _ => Err(format!("{} numbers are not x and y by turns", flat.len())),
+    }
+}
+
+/// How many types of units there are.
+const UNIT_TYPES: u16 = 228;
+
+/// Units given as type, x and y by turns.
+fn placed_list(flat: &[u16]) -> Result<Vec<Placed>, String> {
+    let (units, rest) = flat.as_chunks::<3>();
+    if !rest.is_empty() {
+        return Err(format!(
+            "{} numbers are not type, x and y by turns",
+            flat.len()
+        ));
+    }
+    units
+        .iter()
+        .map(|&[unit_id, x, y]| match unit_id < UNIT_TYPES {
+            true => Ok(Placed {
+                unit_id,
+                pos: (x, y),
+            }),
+            false => Err(format!("{unit_id} is not a type of unit")),
+        })
+        .collect()
+}
+
 impl Session {
     /// Reads a map file (`.scm` or `.scx`).
     pub fn new(file: &[u8]) -> Result<Self, String> {
@@ -72,6 +111,27 @@ impl Session {
         let bases = map.bases();
         Ok(Self {
             file: file.to_vec(),
+            map,
+            bases,
+            patch_field: None,
+        })
+    }
+
+    /// The same map as it stands in a running game: without `gone`, with `added`, and with
+    /// `town_halls`, each given as type, x and y by turns.
+    pub fn as_it_stands(
+        &self,
+        gone: &[u16],
+        added: &[u16],
+        town_halls: &[u16],
+    ) -> Result<Self, String> {
+        let (map, bases) = self.map.as_it_stands(&Standing {
+            gone: &placed_list(gone)?,
+            added: &placed_list(added)?,
+            town_halls: &placed_list(town_halls)?,
+        });
+        Ok(Self {
+            file: self.file.clone(),
             map,
             bases,
             patch_field: None,
@@ -166,26 +226,110 @@ impl Session {
         boost: &str,
         with_setup: bool,
     ) -> Result<String, String> {
-        let race = parse_race(race)?;
         let boost = parse_boost(boost)?;
+        let (field, patch) = self.patch_field(base, race, patch, false)?;
+        let rates: Option<PatchRates> =
+            broodling_survey::mining::patch_rates(field, patch, boost, with_setup);
+        Ok(json::patch_rates(&rates))
+    }
+
+    /// The one-worker field of a base and race, on the map or on the base `alone`
+    /// ([`SurveyMap::alone`]), kept for the next call at the same ones, and `patch` as an index
+    /// into its patches.
+    fn patch_field(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        alone: bool,
+    ) -> Result<(&Field, u16), String> {
+        let race = parse_race(race)?;
         let base_index = index("base", base, self.bases.len())?;
         let patch = index("patch", patch, self.bases[base_index].minerals.len())?;
-        let key = (base_index, race);
+        // A base's patches are far fewer than `u16::MAX`.
+        let patch = u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?;
+        let key = (base_index, race, alone);
         if self.patch_field.as_ref().is_none_or(|(k, _)| *k != key) {
             let seeds = Options::default().seeds;
-            let field = patch_field(&self.map, &self.bases[base_index], race, &seeds)
+            let base = &self.bases[base_index];
+            let field = patch_field(&self.map_for(base, alone), base, race, &seeds)
                 .map_err(|e| e.to_string())?;
             self.patch_field = Some((key, field));
         }
         let (_, field) = self.patch_field.as_ref().expect("the field was just made");
-        // Checked above: a base's patches are far fewer than `u16::MAX`.
-        let rates: Option<PatchRates> = broodling_survey::mining::patch_rates(
-            field,
-            u16::try_from(patch).map_err(|_| "patch out of range".to_owned())?,
-            boost,
-            with_setup,
-        );
-        Ok(json::patch_rates(&rates))
+        Ok((field, patch))
+    }
+
+    /// The map to measure `base` on: as it is, or with the base `alone`.
+    fn map_for(&self, base: &Base, alone: bool) -> Cow<'_, SurveyMap> {
+        match alone {
+            true => Cow::Owned(self.map.alone(base)),
+            false => Cow::Borrowed(&self.map),
+        }
+    }
+
+    /// One patch's best rate and the spots that give it, measured on the base alone, as a JSON
+    /// object ([`json::best_rate`]), or `null` when the worker made no two deposits. With `spots`, x and
+    /// y by turns, only those are tried.
+    pub fn best_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        spots: Option<&[u16]>,
+    ) -> Result<String, String> {
+        let spots = spots.map(spot_list).transpose()?;
+        let (field, patch) = self.patch_field(base, race, patch, true)?;
+        let best = match spots {
+            Some(spots) => best_rate_from(field, patch, &spots),
+            None => best_rate(field, patch),
+        };
+        Ok(json::best_rate(&best))
+    }
+
+    /// What pressing Return Cargo on every trip gives on one patch whose best rate without it is
+    /// `best`, given by `spots` (x and y by turns), measured on the base alone, as a JSON object
+    /// ([`json::timed_return`]), or `null` where it gains too little.
+    pub fn timed_return_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        best: f64,
+        spots: &[u16],
+    ) -> Result<String, String> {
+        let spots = spot_list(spots)?;
+        let (field, patch) = self.patch_field(base, race, patch, true)?;
+        Ok(json::timed_return(&timed_return(
+            field, patch, best, &spots,
+        )))
+    }
+
+    /// [`Self::timed_return_json`] with the worker sent from `from` (an x and a y, or nothing for
+    /// straight) and the presses aimed for `acts` alone.
+    pub fn timed_return_from_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        best: f64,
+        from: &[u16],
+        acts: u32,
+    ) -> Result<String, String> {
+        let from = match spot_list(from)?[..] {
+            [] => None,
+            [from] => Some(from),
+            _ => return Err("a worker is sent from one spot".to_owned()),
+        };
+        let (field, patch) = self.patch_field(base, race, patch, true)?;
+        Ok(json::timed_return(&timed_return_from(
+            field, patch, best, from, acts,
+        )))
+    }
+
+    /// The bytes that tell a base from every other base of any map.
+    pub fn base_identity(&self, base: u32) -> Result<Vec<u8>, String> {
+        Ok(self.map.base_identity(self.base(base)?))
     }
 
     /// The minerals a minute of `workers` workers as the survey JSON's income object, averaged
@@ -202,13 +346,14 @@ impl Session {
     }
 
     /// The gas a minute of `workers` workers at geyser `geyser` as the survey JSON's income
-    /// object.
+    /// object, on the map or on the base `alone`.
     pub fn gas_json(
         &self,
         base: u32,
         race: &str,
         geyser: u32,
         workers: u32,
+        alone: bool,
     ) -> Result<String, String> {
         let race = parse_race(race)?;
         let base_index = index("base", base, self.bases.len())?;
@@ -217,7 +362,7 @@ impl Session {
         let workers = worker_count(workers)?;
         let seeds = Options::default().seeds;
         let point = geyser_income(
-            &self.map,
+            &self.map_for(base, alone),
             base,
             race,
             u16::try_from(geyser).map_err(|_| "geyser out of range".to_owned())?,
@@ -226,6 +371,18 @@ impl Session {
         )
         .map_err(|e| e.to_string())?;
         Ok(json::income(&point))
+    }
+
+    /// Where one building has three workers at geyser `geyser` bring in more, measured on the base
+    /// alone, as a JSON object ([`json::gas_spots`]).
+    pub fn gas_spots_json(&self, base: u32, race: &str, geyser: u32) -> Result<String, String> {
+        let race = parse_race(race)?;
+        let base = self.base(base)?;
+        let geyser = index("geyser", geyser, base.geysers.len())?;
+        let geyser = u16::try_from(geyser).map_err(|_| "geyser out of range".to_owned())?;
+        let spots =
+            gas_spots(&self.map.alone(base), base, race, geyser).map_err(|e| e.to_string())?;
+        Ok(json::gas_spots(race.gas_spot_building(), &spots))
     }
 
     /// A replay of one worker on one patch, with the commands the search finds for `boost`.
@@ -307,6 +464,25 @@ mod tests {
         assert!(worker_count(0).is_err());
         assert!(worker_count(70_000).is_err());
         assert_eq!(worker_count(18), Ok(18));
+    }
+
+    #[test]
+    fn spots_are_pairs() {
+        assert_eq!(spot_list(&[]), Ok(vec![]));
+        assert_eq!(spot_list(&[1, 2, 3, 4]), Ok(vec![(1, 2), (3, 4)]));
+        assert!(spot_list(&[1, 2, 3]).is_err());
+    }
+
+    #[test]
+    fn placed_units_are_a_type_and_a_place() {
+        let geyser = Placed {
+            unit_id: 188,
+            pos: (64, 96),
+        };
+        assert_eq!(placed_list(&[188, 64, 96]), Ok(vec![geyser]));
+        assert_eq!(placed_list(&[]), Ok(vec![]));
+        assert!(placed_list(&[188, 64]).is_err());
+        assert!(placed_list(&[228, 64, 96]).is_err());
     }
 
     #[test]
