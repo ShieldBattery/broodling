@@ -10,6 +10,7 @@
 //! - [`setup`]: the steady paths a lone worker's trips settle into, and the one-time move
 //!   that puts it on the fastest.
 //! - [`best`]: the best rate a lone worker holds on a patch, and every spot to send it from.
+//! - [`timed_return`]: where pressing Return Cargo on every trip gains a player something, and when.
 //! - [`identity`]: what tells a base from every other, for keeping what was measured of it.
 //! - [`mining`]: the measurements: each patch's trip time, and income by worker count.
 //! - [`survey`]: a whole map's bases, for each race, measured in parallel.
@@ -30,6 +31,7 @@ pub mod report;
 pub mod setup;
 pub mod standing;
 pub mod survey;
+pub mod timed_return;
 
 pub use field::{Action, Cast, Field, Race};
 pub use map::{Base, SurveyError, SurveyMap};

@@ -8,6 +8,7 @@ use crate::gas_spots::GasSpot;
 use crate::mining::{Income, PatchRate, PatchRates};
 use crate::setup::{PathSpeed, Setup};
 use crate::survey::{BaseSurvey, RaceSurvey, Survey};
+use crate::timed_return::TimedReturn;
 
 /// `s` as a JSON string literal, quotes included.
 pub fn string(s: &str) -> String {
@@ -114,7 +115,34 @@ pub fn best_rate(b: &Option<BestRate>) -> String {
             "{{\"straight\":{},\"best\":{},\"spots\":{}}}",
             float(b.straight),
             float(b.best),
-            list(b.spots.iter().map(|(x, y)| format!("[{x},{y}]")))
+            pairs(&b.spots)
+        )
+    })
+}
+
+/// A point as `[x,y]`.
+fn pair((x, y): (u16, u16)) -> String {
+    format!("[{x},{y}]")
+}
+
+fn pairs(points: &[(u16, u16)]) -> String {
+    list(points.iter().map(|&x| pair(x)))
+}
+
+/// What pressing Return Cargo on every trip gives on one patch, as
+/// `{"per_minute":…,"from":[x,y],"acts":…,"window":[first,last],"walk":[[x,y],…],"walk_alone":[[x,y],…]}`,
+/// where `from` is `null` for a worker sent straight; or `null` where it gains too little.
+pub fn timed_return(r: &Option<TimedReturn>) -> String {
+    r.as_ref().map_or("null".to_owned(), |r| {
+        format!(
+            "{{\"per_minute\":{},\"from\":{},\"acts\":{},\"window\":[{},{}],\"walk\":{},\"walk_alone\":{}}}",
+            float(r.per_minute),
+            r.from.map_or("null".to_owned(), pair),
+            r.acts,
+            r.window.0,
+            r.window.1,
+            pairs(&r.walk),
+            pairs(&r.walk_alone),
         )
     })
 }

@@ -22,9 +22,9 @@ use crate::field::{Action, Field};
 use crate::mining::{PatchRate, timed_deposits};
 use crate::setup::{Path, points, send_from, settle, spread};
 
-/// Raised with every change that can alter a rate or a spot given here, or the gas of
-/// [`crate::survey::geyser_income`], one in the engine included: results of different versions
-/// are not to be compared or mixed.
+/// Raised with every change that can alter a rate or a spot given here, anything
+/// [`crate::timed_return`] gives, or the gas of [`crate::survey::geyser_income`], one in the engine
+/// included: results of different versions are not to be compared or mixed.
 pub const VERSION: u32 = 1;
 
 /// How far from the patch's center the points tried reach, across and down, in pixels.
@@ -77,17 +77,21 @@ fn rate_from(field: &Field, play: &mut Field, patch: u16, from: &[(u16, u16)]) -
     typical(rates)
 }
 
-/// The rate of a worker sent straight to patch `patch`. Where the ground below the town hall
-/// has no room for one, it is sent from where `field` has it standing.
-fn straight(field: &Field, play: &mut Field, patch: u16) -> Option<f64> {
+/// The points below the town hall that workers sent straight start from, from left to right.
+pub(crate) fn below_town_hall(field: &Field) -> Vec<(u16, u16)> {
     let hall = field.game.units[field.cast.depot].flingy.position;
     let (x, y) = (hall.x as u16, hall.y as u16);
-    let from: Vec<(u16, u16)> = (x.saturating_sub(BESIDE)..=x.saturating_add(BESIDE))
+    (x.saturating_sub(BESIDE)..=x.saturating_add(BESIDE))
         .step_by(APART)
         .map(|x| (x, y.saturating_add(BELOW)))
         .filter(|&(x, y)| is_walkable(field, (x, y)))
-        .collect();
-    rate_from(field, play, patch, &from).or_else(|| {
+        .collect()
+}
+
+/// The rate of a worker sent straight to patch `patch`. Where the ground below the town hall
+/// has no room for one, it is sent from where `field` has it standing.
+fn straight(field: &Field, play: &mut Field, patch: u16) -> Option<f64> {
+    rate_from(field, play, patch, &below_town_hall(field)).or_else(|| {
         play.copy_from(field);
         play.step(&[Action::Gather { worker: 0, patch }]);
         timed_deposits(play, Legs::NONE).0.map(|r| r.per_minute)

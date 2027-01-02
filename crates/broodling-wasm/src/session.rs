@@ -12,6 +12,7 @@ use broodling_survey::replay::{self, Subject};
 use broodling_survey::survey::{
     BaseSurvey, Options, base_name, geyser_income, mean_income, patch_field, worker_counts,
 };
+use broodling_survey::timed_return::{timed_return, timed_return_from};
 use broodling_survey::{Field, Placed, Race, Standing};
 
 /// The largest minimap scale the renderer draws.
@@ -284,6 +285,46 @@ impl Session {
             None => best_rate(field, patch),
         };
         Ok(json::best_rate(&best))
+    }
+
+    /// What pressing Return Cargo on every trip gives on one patch whose best rate without it is
+    /// `best`, given by `spots` (x and y by turns), measured on the base alone, as a JSON object
+    /// ([`json::timed_return`]), or `null` where it gains too little.
+    pub fn timed_return_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        best: f64,
+        spots: &[u16],
+    ) -> Result<String, String> {
+        let spots = spot_list(spots)?;
+        let (field, patch) = self.patch_field(base, race, patch, true)?;
+        Ok(json::timed_return(&timed_return(
+            field, patch, best, &spots,
+        )))
+    }
+
+    /// [`Self::timed_return_json`] with the worker sent from `from` (an x and a y, or nothing for
+    /// straight) and the presses aimed for `acts` alone.
+    pub fn timed_return_from_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        best: f64,
+        from: &[u16],
+        acts: u32,
+    ) -> Result<String, String> {
+        let from = match spot_list(from)?[..] {
+            [] => None,
+            [from] => Some(from),
+            _ => return Err("a worker is sent from one spot".to_owned()),
+        };
+        let (field, patch) = self.patch_field(base, race, patch, true)?;
+        Ok(json::timed_return(&timed_return_from(
+            field, patch, best, from, acts,
+        )))
     }
 
     /// The bytes that tell a base from every other base of any map.

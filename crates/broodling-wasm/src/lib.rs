@@ -22,6 +22,7 @@
 //! const patch = JSON.parse(survey.patchJson(0, "terran", 3, "both")); // or null
 //! const quick = JSON.parse(survey.patchJson(0, "terran", 3, "none", false)); // no setup
 //! const best = JSON.parse(survey.bestJson(0, "terran", 3)); // {straight, best, spots} or null
+//! const timed = JSON.parse(survey.timedReturnJson(0, "terran", 3, best.best, best.spots.flat()));
 //! const income = JSON.parse(survey.incomeJson(0, "terran", 18));      // {workers, per_minute}
 //! const gas = JSON.parse(survey.gasJson(0, "terran", 0, 3));          // {workers, per_minute}
 //!
@@ -62,8 +63,8 @@ fn js_error(message: String) -> JsError {
     JsError::new(&message)
 }
 
-/// The version of what `bestJson`, `bestFromJson` and `gasJson` measure. Results of different
-/// versions are not to be compared or mixed.
+/// The version of what `bestJson`, `timedReturnJson`, the two that check them and `gasJson` measure.
+/// Results of different versions are not to be compared or mixed.
 #[wasm_bindgen(js_name = resultsVersion)]
 pub fn results_version() -> u32 {
     broodling_survey::best::VERSION
@@ -188,6 +189,49 @@ impl MapSurvey {
     ) -> Result<String, JsError> {
         self.session
             .best_json(base, race, patch, Some(spots))
+            .map_err(js_error)
+    }
+
+    /// Where pressing Return Cargo on every trip has one worker on a patch bring in at least 4 more
+    /// minerals a minute, as
+    /// `{"per_minute":…,"from":[x,y],"acts":…,"window":[first,last],"walk":[[x,y],…],"walk_alone":[[x,y],…]}`,
+    /// or `null` where it doesn't. `best` and `spots` (x and y by turns) are those of `bestJson`.
+    ///
+    /// `per_minute` is with each press up to 3 frames early or late. `acts` is when the command best
+    /// acts, in frames after the worker has its cargo, and `window` the first and last moment with
+    /// at least half the gain. The key is pressed sooner than that, by as long as a command takes to
+    /// act: no moment is given that would need pressing it before the worker has its cargo in a game
+    /// between players. The walks are where the worker is on each frame from then until it hands its
+    /// cargo in, with the press and without. `from` is where the worker is sent from first, `null`
+    /// for straight.
+    #[wasm_bindgen(js_name = timedReturnJson)]
+    pub fn timed_return_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        best: f64,
+        spots: &[u16],
+    ) -> Result<String, JsError> {
+        self.session
+            .timed_return_json(base, race, patch, best, spots)
+            .map_err(js_error)
+    }
+
+    /// `timedReturnJson`, trying only the `acts` and `from` of a result (an empty list for `null`).
+    /// That gives the same result, far sooner than the search does, so this checks one.
+    #[wasm_bindgen(js_name = timedReturnFromJson)]
+    pub fn timed_return_from_json(
+        &mut self,
+        base: u32,
+        race: &str,
+        patch: u32,
+        best: f64,
+        from: &[u16],
+        acts: u32,
+    ) -> Result<String, JsError> {
+        self.session
+            .timed_return_from_json(base, race, patch, best, from, acts)
             .map_err(js_error)
     }
 

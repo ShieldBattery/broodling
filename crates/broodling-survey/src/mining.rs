@@ -62,7 +62,7 @@ pub struct PatchRate {
 }
 
 /// The rate of the trips between the first and last of `deposits`.
-fn rate(deposits: &[Deposit]) -> Option<PatchRate> {
+pub(crate) fn rate(deposits: &[Deposit]) -> Option<PatchRate> {
     let (first, last) = (deposits.first()?, deposits.last()?);
     let trips = deposits.len() as u32 - 1;
     if trips == 0 {

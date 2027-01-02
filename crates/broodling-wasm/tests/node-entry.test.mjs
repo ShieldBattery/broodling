@@ -47,6 +47,21 @@ test('what is kept by base', { skip }, async t => {
     assert.deepEqual(none, { straight: found.straight, best: found.straight, spots: [] })
   })
 
+  await t.test('pressing Return Cargo gains where it does, and a result’s own moment gives it again', () => {
+    const { best: rate, spots } = best(0, 'terran', 2)
+    const found = JSON.parse(
+      survey.timedReturnJson(0, 'terran', 2, rate, Uint16Array.from(spots.flat())),
+    )
+    assert.deepEqual([Math.round(found.per_minute), found.acts, found.window], [73, 9, [6, 16]])
+    assert.ok([...found.walk, ...found.walk_alone].every(at => at.length === 2))
+    const from = Uint16Array.from(found.from ?? [])
+    const again = acts => JSON.parse(survey.timedReturnFromJson(0, 'terran', 2, rate, from, acts))
+    assert.deepEqual(again(found.acts), found)
+    assert.equal(again(30), null)
+    const other = best(0, 'protoss', 3)
+    assert.equal(survey.timedReturnJson(0, 'protoss', 3, other.best, new Uint16Array()), 'null')
+  })
+
   await t.test('a building beside a geyser gives what the base does once it stands', t => {
     const isBase = ({ depot }) => depot.x === 3808 && depot.y === 1712
     const find = of => JSON.parse(of.basesJson()).findIndex(isBase)
@@ -96,6 +111,9 @@ test('what is kept by base', { skip }, async t => {
   await t.test('bad arguments throw', () => {
     assert.throws(() => survey.bestJson(0, 'terran', 99), /out of range/)
     assert.throws(() => survey.bestFromJson(0, 'terran', 0, Uint16Array.of(1)), /by turns/)
+    assert.throws(() => survey.timedReturnJson(0, 'terran', 99, 65, new Uint16Array()), /out of range/)
+    const two = Uint16Array.of(1, 2, 3, 4)
+    assert.throws(() => survey.timedReturnFromJson(0, 'terran', 0, 65, two, 9), /one spot/)
     assert.throws(() => survey.baseIdentity(99), /out of range/)
   })
 })

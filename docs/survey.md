@@ -157,6 +157,24 @@ A result is checked by playing its own points and no others (`best_rate_from`), 
 same numbers in a fraction of the time. That proves that the rate is real, not that nothing
 better exists.
 
+**Return Cargo on every trip.** The report's Return Cargo (1) is given on the best frame of each
+trip, which no player can hit. `timed_return` finds the one moment after the pickup to aim for on
+every trip, and what that brings in with each press up to 3 frames early or late. It gives a result
+where that gains 4 a minute or more over the best rate.
+
+- Every moment of the walk back is looked at in one run of 3000 frames, with presses that are early
+  and late already: a press on the same frame of every trip locks the trips to the order gate and
+  says little of one that isn't. The best three are then timed in four runs of 6000 frames each.
+- A command acts 5 to 7 frames after its key is pressed in a game between players, and the key does
+  nothing before the worker has its cargo. So no moment sooner than 9 frames after the pickup is
+  tried. That costs the patches it matters for up to 2 a minute.
+- The result has the moments that keep at least half the gain, and the walk back with the press and
+  without.
+
+Against timing every moment in four long runs, on three maps, this found each of the 41 patches
+that gain enough and gave a rate at most 1 below. It adds about two thirds to the work of finding
+the best rates. `timed_return_from` checks a result by playing its own moment.
+
 **A building beside the geyser.** Three workers on gas often take a detour on their way between the
 geyser and the town hall, and a building in the right place puts them on a shorter one.
 `gas_spots` tries one in every place within 6 tiles of the two, and gives those that gain more than
@@ -185,7 +203,7 @@ done to keeps its identity, and one put back as it was has its old one again, so
 has to be measured.
 
 **Version.** `best::VERSION` is raised with every change that can alter one of these rates, an
-engine fix included. `tests/best.rs` pins a base's rates to catch one.
+engine fix included. `tests/best.rs` and `tests/timed_return.rs` pin a base's rates to catch one.
 
 ## 5. Finding the bases
 
